@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { TaskItem, TeamMemberItem, WorkspaceType } from "@/types";
+import { parseSubtasks } from "@/components/tasks/TaskModal";
 
 interface CalendarEventItem {
   id: string;
@@ -360,6 +361,8 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
     const dateLabel = formatShortDate(task.dueDate);
     const doneLabel = (isDone || isArchived) ? formatCompletedAt(task.completedAt) : null;
     const isSelected = selectedIds.includes(task.id);
+    const subtasks = parseSubtasks(task.description);
+    const doneSubtasks = subtasks.filter((s) => s.done).length;
 
     return (
       <div
@@ -412,8 +415,14 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
             {task.title}
           </div>
 
-          {(dateLabel || doneLabel || task.recurringSchedule || task.assignedTo || task.priority === "urgent" || task.priority === "high") && (
+          {(dateLabel || doneLabel || subtasks.length > 0 || task.recurringSchedule || task.assignedTo || task.priority === "urgent" || task.priority === "high") && (
             <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[11px]">
+              {subtasks.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-indigo-500 dark:text-indigo-300 font-medium">
+                  <CheckSquare className="w-3 h-3" />
+                  {doneSubtasks}/{subtasks.length}
+                </span>
+              )}
               {doneLabel && (
                 <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                   <Check className="w-3 h-3" />
