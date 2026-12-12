@@ -612,12 +612,12 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
         {mode === "today" && (
           <div className="py-2 flex items-center justify-center">
             <div className="relative w-44 h-44 flex items-center justify-center">
-              <svg className="w-44 h-44 -rotate-90 drop-shadow-[0_0_18px_rgba(139,92,246,0.55)]" viewBox="0 0 112 112">
+              <svg className="w-44 h-44 -rotate-90 drop-shadow-[0_0_18px_rgba(212,155,67,0.5)]" viewBox="0 0 112 112">
                 <defs>
                   <linearGradient id="gsdRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#c084fc" />
-                    <stop offset="50%" stopColor="#8b5cf6" />
-                    <stop offset="100%" stopColor="#6366f1" />
+                    <stop offset="0%" stopColor="#FDE08D" />
+                    <stop offset="50%" stopColor="#F5C56C" />
+                    <stop offset="100%" stopColor="#D49B43" />
                   </linearGradient>
                 </defs>
                 <circle
@@ -661,7 +661,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
           className="rounded-3xl liquid-glass p-4 space-y-3"
         >
           <div className="flex items-center gap-2.5">
-            <Plus className="w-5 h-5 text-blue-500 shrink-0" />
+            <Plus className="w-5 h-5 text-[#F5C56C] shrink-0" />
             <input
               type="text"
               value={quickTitle}
@@ -673,7 +673,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               <button
                 type="submit"
                 disabled={quickSubmitting}
-                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg liquid-glow-pill text-xs font-semibold transition disabled:opacity-50"
               >
                 Add
               </button>
@@ -697,7 +697,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               onClick={() => setQuickWhen(quickWhen === "tomorrow" ? "none" : "tomorrow")}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                 quickWhen === "tomorrow"
-                  ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30"
+                  ? "bg-amber-500/20 text-amber-700 dark:text-[#FDE08D] border border-amber-400/35 shadow-[0_0_12px_rgba(212,155,67,0.2)]"
                   : "liquid-glass-chip text-slate-600 dark:text-slate-400"
               }`}
             >
@@ -741,7 +741,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                 <span className="px-2.5 py-0.5 rounded-full liquid-glow-pill text-white text-[10px] font-bold">
                   {now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })}
                 </span>
-                <div className="flex-1 h-[1.5px] bg-gradient-to-r from-indigo-500/80 via-violet-500/40 to-transparent" />
+                <div className="flex-1 h-[1.5px] bg-gradient-to-r from-[#F5C56C]/80 via-[#D49B43]/40 to-transparent" />
               </div>
             )}
 

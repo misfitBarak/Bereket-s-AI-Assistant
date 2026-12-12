@@ -127,7 +127,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       <div className="liquid-glass rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
         <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-white/[0.1] pb-4 mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#F5C56C] shadow-[0_0_10px_rgba(245,197,108,0.8)]" />
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {initialTask?.id ? "Edit Task" : "New Task"}
             </h2>

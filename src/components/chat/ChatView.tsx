@@ -470,7 +470,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
               <Bot className="w-4 h-4" />
             </div>
             <div className="liquid-glass rounded-3xl px-5 py-4 text-sm text-slate-500 dark:text-slate-400 flex items-center gap-3">
-              <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
+              <RefreshCw className="w-4 h-4 animate-spin text-[#F5C56C]" />
               <span>Checking your tasks and calendar...</span>
             </div>
           </div>
@@ -488,7 +488,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
           <button
             key={i}
             onClick={() => handleSendMessage(prompt)}
-            className="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-full liquid-glass-chip text-slate-700 dark:text-slate-300 hover:border-indigo-400/50 hover:text-indigo-500 dark:hover:text-indigo-300 transition shrink-0"
+            className="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-full liquid-glass-chip text-slate-700 dark:text-slate-300 hover:border-[#F5C56C]/50 hover:text-amber-600 dark:hover:text-[#FDE08D] transition shrink-0"
           >
             <span>{prompt}</span>
             <ArrowRight className="w-3 h-3 opacity-60" />
