@@ -37,88 +37,137 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
   const [isLoading, setIsLoading] = useState(false);
   const [activeProvider, setActiveProvider] = useState<string>("Gemini");
   const [isDemoMode, setIsDemoMode] = useState<boolean>(true);
-  const [isListening, setIsListening] = useState<boolean>(false);
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [isTranscribing, setIsTranscribing] = useState<boolean>(false);
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
-  const baseInputRef = useRef<string>("");
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      setSpeechSupported(Boolean(SR));
+      setSpeechSupported(
+        typeof navigator !== "undefined" &&
+          typeof navigator.mediaDevices?.getUserMedia === "function" &&
+          typeof MediaRecorder !== "undefined"
+      );
     }
     return () => {
       try {
-        recognitionRef.current?.stop();
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+          mediaRecorderRef.current.stop();
+        }
+      } catch {}
+      try {
+        mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
       } catch {}
     };
   }, []);
 
-  const stopListening = () => {
+  const stopRecording = () => {
     try {
-      recognitionRef.current?.stop();
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
     } catch {}
-    setIsListening(false);
+    setIsRecording(false);
   };
 
-  const toggleListening = () => {
-    if (isListening) {
-      stopListening();
+  const toggleRecording = async () => {
+    if (isTranscribing) return;
+
+    if (isRecording) {
+      stopRecording();
       return;
     }
 
-    if (typeof window === "undefined") return;
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) {
-      setSpeechError("Voice input is not supported in this browser. Try Chrome or Edge.");
+    if (
+      typeof window === "undefined" ||
+      typeof navigator.mediaDevices?.getUserMedia !== "function" ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setSpeechError("Microphone recording is not supported in this browser.");
       return;
     }
 
     try {
-      const recognition = new SR();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = "en-US";
-
-      baseInputRef.current = input.trim();
       setSpeechError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
 
-      recognition.onresult = (event: any) => {
-        let transcript = "";
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
+      const preferredTypes = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+      ];
+      const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
         }
-        const cleanTranscript = transcript.trim();
-        setInput(
-          baseInputRef.current
-            ? cleanTranscript
-              ? `${baseInputRef.current} ${cleanTranscript}`
-              : baseInputRef.current
-            : cleanTranscript
-        );
       };
 
-      recognition.onerror = (event: any) => {
-        if (event.error === "not-allowed") {
-          setSpeechError("Microphone access denied. Please allow mic permission in your browser.");
-        } else if (event.error !== "aborted" && event.error !== "no-speech") {
-          setSpeechError(`Voice input error: ${event.error}`);
+      recorder.onstop = async () => {
+        try {
+          mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+        } catch {}
+        mediaStreamRef.current = null;
+
+        const recordedType = recorder.mimeType || mimeType || "audio/webm";
+        const audioBlob = new Blob(audioChunksRef.current, { type: recordedType });
+        audioChunksRef.current = [];
+
+        if (audioBlob.size < 100) return;
+
+        setIsTranscribing(true);
+        try {
+          const ext = recordedType.includes("mp4")
+            ? "mp4"
+            : recordedType.includes("ogg")
+            ? "ogg"
+            : "webm";
+          const formData = new FormData();
+          formData.append("audio", audioBlob, `voice.${ext}`);
+
+          const res = await fetch("/api/transcribe", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.success) {
+            setSpeechError(data.error || "Could not transcribe voice recording.");
+          } else if (data.text) {
+            setInput((prev) => (prev.trim() ? `${prev.trim()} ${data.text}` : data.text));
+          }
+        } catch (err: any) {
+          setSpeechError(err?.message || "Failed to transcribe voice recording.");
+        } finally {
+          setIsTranscribing(false);
         }
-        setIsListening(false);
       };
 
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-      recognition.start();
-      setIsListening(true);
-    } catch {
-      setSpeechError("Could not start voice recording.");
-      setIsListening(false);
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch (err: any) {
+      try {
+        mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
+      } catch {}
+      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        setSpeechError("Microphone access denied. Please allow mic permission in your browser.");
+      } else if (err?.name === "NotFoundError") {
+        setSpeechError("No microphone found on this device.");
+      } else {
+        setSpeechError(err?.message || "Could not start voice recording.");
+      }
+      setIsRecording(false);
     }
   };
 
@@ -194,7 +243,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
     const text = (textToSend || input).trim();
     if (!text || isLoading) return;
 
-    if (isListening) stopListening();
+    if (isRecording) stopRecording();
     setInput("");
 
     // Optimistically add user message
@@ -515,8 +564,10 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
-              isListening
-                ? "Listening... speak now"
+              isRecording
+                ? "Recording... tap mic to stop & transcribe"
+                : isTranscribing
+                ? "Transcribing your voice..."
                 : "Ask anything (e.g. 'What do I have tomorrow?', 'Add Dentist to calendar Friday at 2pm')"
             }
             className="w-full pl-5 pr-24 py-3.5 rounded-2xl border border-slate-300/80 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
@@ -524,22 +575,32 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
           <div className="absolute right-2 flex items-center gap-1.5">
             <button
               type="button"
-              onClick={toggleListening}
-              disabled={isLoading}
+              onClick={toggleRecording}
+              disabled={isLoading || isTranscribing}
               title={
                 !speechSupported
-                  ? "Voice input (Chrome/Edge)"
-                  : isListening
-                  ? "Stop voice recording"
-                  : "Voice to text"
+                  ? "Microphone recording unavailable"
+                  : isTranscribing
+                  ? "Transcribing audio..."
+                  : isRecording
+                  ? "Stop recording & transcribe"
+                  : "Record voice to text"
               }
               className={`p-2.5 rounded-xl transition flex items-center justify-center ${
-                isListening
+                isRecording
                   ? "bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse"
+                  : isTranscribing
+                  ? "bg-indigo-500/15 text-indigo-400 border border-indigo-400/30"
                   : "text-slate-500 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.08] border border-transparent"
               }`}
             >
-              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {isTranscribing ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : isRecording ? (
+                <MicOff className="w-4 h-4" />
+              ) : (
+                <Mic className="w-4 h-4" />
+              )}
             </button>
             <button
               type="submit"
