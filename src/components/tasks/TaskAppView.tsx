@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Check,
   Plus,
@@ -63,6 +63,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
   const [quickRepeat, setQuickRepeat] = useState<string>("");
   const [quickCustomRepeat, setQuickCustomRepeat] = useState<string>("");
   const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const quickDateInputRef = useRef<HTMLInputElement>(null);
 
   // Helper to format local YYYY-MM-DD without UTC timezone drift
   const toLocalYMD = (d: Date) => {
@@ -714,23 +715,42 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               Tomorrow
             </button>
 
-            <label
-              className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
-                quickWhen === "custom" && quickCustomDate
-                  ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30"
-                  : "liquid-glass-chip text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              <Calendar className="w-3 h-3 shrink-0" />
-              <span>
-                {quickWhen === "custom" && quickCustomDate
-                  ? new Date(quickCustomDate + "T12:00:00").toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  : "Pick Date"}
-              </span>
+            <div className="relative inline-flex">
+              <button
+                type="button"
+                onClick={() => {
+                  const el = quickDateInputRef.current;
+                  if (!el) return;
+                  try {
+                    if (typeof el.showPicker === "function") {
+                      el.showPicker();
+                    } else {
+                      el.focus();
+                      el.click();
+                    }
+                  } catch {
+                    el.focus();
+                    el.click();
+                  }
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
+                  quickWhen === "custom" && quickCustomDate
+                    ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30"
+                    : "liquid-glass-chip text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                <Calendar className="w-3 h-3 shrink-0" />
+                <span>
+                  {quickWhen === "custom" && quickCustomDate
+                    ? new Date(quickCustomDate + "T12:00:00").toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : "Pick Date"}
+                </span>
+              </button>
               <input
+                ref={quickDateInputRef}
                 type="date"
                 value={quickCustomDate}
                 onChange={(e) => {
@@ -739,9 +759,10 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                   setQuickWhen(val ? "custom" : "none");
                 }}
                 aria-label="Pick task due date"
-                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                tabIndex={-1}
+                className="opacity-0 pointer-events-none absolute inset-0 w-full h-full"
               />
-            </label>
+            </div>
 
             <select
               value={quickRepeat}
