@@ -989,27 +989,6 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               </div>
             )}
 
-            {team.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                <span className="text-[11px] text-slate-400 shrink-0 mr-1">Team:</span>
-                {team.map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() =>
-                      setSelectedMember(selectedMember === m.name ? null : m.name)
-                    }
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 transition ${
-                      selectedMember === m.name
-                        ? "liquid-glow-pill text-white"
-                        : "liquid-glass-chip text-slate-600 dark:text-slate-300"
-                    }`}
-                  >
-                    @{m.name}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {upcomingFilter !== "schedule" || selectedMember || searchQuery.trim() ? (
               <div className="space-y-2">
                 {filteredUpcomingTasks.length === 0 ? (
