@@ -1,4 +1,4 @@
-import { db } from "../db";
+﻿import { db } from "../db";
 import {
   getTaskMetrics,
   getDepartmentWorkload,
@@ -8,22 +8,10 @@ import {
   resolveDateWithAnchor,
 } from "../services/taskService";
 import {
-  createScheduledMessage,
-  listScheduledMessages,
-  updateScheduledMessage,
-  cancelScheduledMessage,
-  resolveRecipient,
-  registerRecipient,
-} from "../services/schedulerService";
-import {
-  getPersonalAccountStatus,
-  getPersonalContacts,
-  searchPersonalContacts,
-  resolvePersonalRecipient,
-  getPersonalConversationMessages,
-  sendPersonalMessage,
-  setContactAlias,
-} from "../telegram/personalClient";
+  listCalendarEvents,
+  createCalendarEvent,
+  getCalendarStatus,
+} from "../services/googleCalendarService";
 
 export interface ToolDefinition {
   name: string;
@@ -77,6 +65,48 @@ export const AI_TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: "get_schedule_overview",
+    description: "Get today's tasks, tomorrow's tasks, recurring tasks, and Google Calendar events in one unified schedule summary.",
+    parameters: {
+      type: "object",
+      properties: {
+        includeCalendar: {
+          type: "boolean",
+          description: "Whether to include Google Calendar events (default true).",
+        },
+      },
+    },
+  },
+  {
+    name: "get_calendar_events",
+    description: "Read upcoming events from the connected Google Calendar for today, tomorrow, or the next several days.",
+    parameters: {
+      type: "object",
+      properties: {
+        daysAhead: {
+          type: "number",
+          description: "How many days ahead to fetch (1 for today only, 2 for today + tomorrow, 7 for week). Default 7.",
+        },
+      },
+    },
+  },
+  {
+    name: "create_calendar_event",
+    description: "Add a new event, meeting, time block, or reminder to the user's Google Calendar.",
+    parameters: {
+      type: "object",
+      properties: {
+        summary: { type: "string", description: "Title of the Google Calendar event" },
+        startTime: { type: "string", description: "Start time in ISO 8601 format (e.g. 2026-12-13T10:00:00) or YYYY-MM-DD for all-day" },
+        endTime: { type: "string", description: "Optional end time in ISO 8601 format (defaults to 1 hour after start)" },
+        description: { type: "string", description: "Optional notes or details" },
+        location: { type: "string", description: "Optional location or meeting link" },
+        recurrenceRule: { type: "string", description: "Optional RFC5545 RRULE (e.g. 'FREQ=WEEKLY;BYDAY=MO' or 'FREQ=DAILY')" },
+      },
+      required: ["summary", "startTime"],
+    },
+  },
+  {
     name: "get_today_focus",
     description: "Get today's high-priority and urgent tasks across Abbay TV and personal work.",
     parameters: {
@@ -100,6 +130,33 @@ export const AI_TOOLS: ToolDefinition[] = [
           type: "string",
           enum: ["all", "abbay_tv", "personal_projects"],
         },
+      },
+    },
+  },
+  {
+    name: "search_tasks",
+    description: "Search across active, completed, and archived tasks by keyword, status, or assignee to find past tasks or verify what got done.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Optional keyword to match in title, description, or tags" },
+        status: {
+          type: "string",
+          enum: ["all", "active", "completed", "archived"],
+          description: "Filter by status group (default 'all').",
+        },
+        assignedTo: { type: "string", description: "Optional team member name" },
+      },
+    },
+  },
+  {
+    name: "get_completed_tasks",
+    description: "Retrieve recently completed or archived tasks with their completion timestamps for summaries and logs.",
+    parameters: {
+      type: "object",
+      properties: {
+        daysBack: { type: "number", description: "How many days back to inspect (default 14)" },
+        includeArchived: { type: "boolean", description: "Include archived tasks (default true)" },
       },
     },
   },
@@ -154,9 +211,13 @@ export const AI_TOOLS: ToolDefinition[] = [
           description: "Type of deliverable (e.g. Promo, Advert, Lower Third, L-Shape, Media Pack, Thumbnail, YouTube)",
         },
         estimatedHours: { type: "number", description: "Estimated hours to complete" },
+        recurringSchedule: {
+          type: "string",
+          description: "Optional recurring schedule pattern (e.g. 'Daily', 'Every Monday', 'Weekly', 'Monthly')",
+        },
         description: { type: "string", description: "Detailed description of requirements" },
       },
-      required: ["title", "workspace"],
+      required: ["title"],
     },
   },
   {
@@ -276,174 +337,6 @@ export const AI_TOOLS: ToolDefinition[] = [
       },
     },
   },
-  {
-    name: "schedule_telegram_message",
-    description: "Schedule a future message, reminder, or live report. You can specify whether to send from the assistant bot (@BereketAssistantBot) or from Bereket's personal Telegram account ('personal'). Operates in Africa/Addis_Ababa timezone (e.g. 'Tomorrow at 5 PM', 'Every weekday at 8 AM').",
-    parameters: {
-      type: "object",
-      properties: {
-        recipient: { type: "string", description: "Recipient name, e.g. 'Dani', 'Sura', 'Simon', 'wife', 'my wife', 'Graphics Department', 'Self', 'Bereket'" },
-        actionType: {
-          type: "string",
-          enum: ["direct_message", "task_report", "deadline_summary", "custom_reminder"],
-          description: "Type of message: direct_message (custom text), task_report (live pending tasks), deadline_summary (today's deadlines), or custom_reminder",
-        },
-        scheduledTime: { type: "string", description: "When to send in natural language or ISO (e.g. 'Tomorrow at 5 PM', 'Tomorrow at 9 AM', 'Every weekday at 8 AM')" },
-        content: { type: "string", description: "Message text for reminders or direct messages (e.g. 'Please finish the thumbnails for the broadcast')" },
-        senderAccount: {
-          type: "string",
-          enum: ["bot", "personal"],
-          description: "Account to send from: 'bot' (assistant bot @BereketAssistantBot) or 'personal' (Bereket's personal Telegram identity). Default is 'bot'.",
-        },
-        reportType: {
-          type: "string",
-          enum: ["pending_tasks", "today_deadlines", "department_workload"],
-          description: "Optional report type if actionType is task_report or deadline_summary",
-        },
-        recurrence: {
-          type: "string",
-          enum: ["none", "daily", "weekdays", "weekly", "monthly"],
-          description: "Optional recurrence frequency (e.g. 'weekdays' for 'every weekday at 8 AM')",
-        },
-      },
-      required: ["recipient", "actionType", "scheduledTime"],
-    },
-  },
-  {
-    name: "list_scheduled_messages",
-    description: "List all scheduled messages, reminders, and recurring reports with their execution time, status, and sending account identity.",
-    parameters: {
-      type: "object",
-      properties: {
-        status: {
-          type: "string",
-          enum: ["all", "pending", "sent", "cancelled", "failed"],
-          description: "Filter by status (default: all)",
-        },
-        recipient: { type: "string", description: "Filter by recipient name" },
-        senderAccount: {
-          type: "string",
-          enum: ["all", "bot", "personal"],
-          description: "Filter by sender account: 'all', 'bot', or 'personal'",
-        },
-      },
-    },
-  },
-  {
-    name: "update_scheduled_message",
-    description: "Change the time, date, or content of a pending scheduled message or report (e.g. 'Move the scheduled report to 6 PM').",
-    parameters: {
-      type: "object",
-      properties: {
-        messageIdOrKeyword: { type: "string", description: "ID of the scheduled message or keywords to match (e.g. 'Dani reminder', 'report', 'tomorrow')" },
-        newScheduledTime: { type: "string", description: "New scheduled time in natural language (e.g. '6 PM', 'Tomorrow at 10 AM')" },
-        newContent: { type: "string", description: "New message content" },
-      },
-      required: ["messageIdOrKeyword"],
-    },
-  },
-  {
-    name: "cancel_scheduled_message",
-    description: "Cancel a pending scheduled message or report so it will not be sent.",
-    parameters: {
-      type: "object",
-      properties: {
-        messageIdOrKeyword: { type: "string", description: "ID of the scheduled message or keywords (e.g. 'tomorrow's message', 'Dani reminder', 'report')" },
-        reason: { type: "string", description: "Reason for cancellation" },
-      },
-      required: ["messageIdOrKeyword"],
-    },
-  },
-  {
-    name: "check_personal_telegram_status",
-    description: "Check if Bereket's personal Telegram account (GramJS) is connected, view account name, username, phone, or connection state.",
-    parameters: {
-      type: "object",
-      properties: {},
-    },
-  },
-  {
-    name: "search_personal_contacts",
-    description: "Search contacts and recent conversations in Bereket's personal Telegram account by name, username, or phone number.",
-    parameters: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "Name, username, or phone to search for (e.g. 'Dani', 'wife', 'Sura')" },
-      },
-      required: ["query"],
-    },
-  },
-  {
-    name: "get_personal_conversation_messages",
-    description: "Retrieve recent messages from a conversation in Bereket's personal Telegram account (identifies sender, incoming/outgoing, and timestamps).",
-    parameters: {
-      type: "object",
-      properties: {
-        contactOrPeer: { type: "string", description: "Contact name, username, or alias (e.g. 'Dani', 'wife', 'my wife', '@username')" },
-        limit: { type: "number", description: "Number of recent messages to retrieve (default: 10, max: 30)" },
-      },
-      required: ["contactOrPeer"],
-    },
-  },
-  {
-    name: "summarize_personal_conversation",
-    description: "Summarize recent messages from a personal Telegram conversation, distinguishing what the contact said, what Bereket said, decisions, unanswered questions, and action items.",
-    parameters: {
-      type: "object",
-      properties: {
-        contactOrPeer: { type: "string", description: "Contact name, username, or alias (e.g. 'Dani', 'wife')" },
-        limit: { type: "number", description: "Number of recent messages to analyze (default: 15, max: 30)" },
-      },
-      required: ["contactOrPeer"],
-    },
-  },
-  {
-    name: "draft_personal_reply",
-    description: "Draft a context-aware reply to the latest message in a personal Telegram conversation without sending it immediately.",
-    parameters: {
-      type: "object",
-      properties: {
-        contactOrPeer: { type: "string", description: "Contact name, username, or alias (e.g. 'Dani', 'wife')" },
-        instructionsOrKeyPoints: { type: "string", description: "What the reply should say or key points to convey (e.g. 'Say I will finish the advert tomorrow')" },
-      },
-      required: ["contactOrPeer", "instructionsOrKeyPoints"],
-    },
-  },
-  {
-    name: "prepare_personal_telegram_send",
-    description: "Prepare to send an immediate message from Bereket's personal Telegram account (as Bereket, NOT @BereketAssistantBot). Prompts for explicit user confirmation before dispatching.",
-    parameters: {
-      type: "object",
-      properties: {
-        contactOrPeer: { type: "string", description: "Recipient name, username, or alias (e.g. 'wife', 'Dani', 'Sura')" },
-        messageText: { type: "string", description: "The exact message text to send from your personal account" },
-      },
-      required: ["contactOrPeer", "messageText"],
-    },
-  },
-  {
-    name: "confirm_personal_telegram_send",
-    description: "Confirm and execute sending a previously prepared personal Telegram message using its confirmation token.",
-    parameters: {
-      type: "object",
-      properties: {
-        confirmationToken: { type: "string", description: "The confirmation token generated by prepare_personal_telegram_send" },
-      },
-      required: ["confirmationToken"],
-    },
-  },
-  {
-    name: "set_contact_alias",
-    description: "Associate an alias (e.g. 'wife' -> 'Tigist') with a specific Telegram contact in your personal account.",
-    parameters: {
-      type: "object",
-      properties: {
-        alias: { type: "string", description: "Alias keyword (e.g. 'wife', 'dani')" },
-        contactName: { type: "string", description: "Real contact name or username in Telegram" },
-      },
-      required: ["alias", "contactName"],
-    },
-  },
 ];
 
 // Tool Execution Handlers
@@ -451,6 +344,89 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
   const now = new Date();
 
   switch (name) {
+    case "get_schedule_overview": {
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const endToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+      const startTomorrow = new Date(startToday);
+      startTomorrow.setDate(startTomorrow.getDate() + 1);
+      const endTomorrow = new Date(endToday);
+      endTomorrow.setDate(endTomorrow.getDate() + 1);
+
+      const allActive = await db.task.findMany({
+        where: {
+          status: { not: "completed" },
+          workspace: { not: "client_work" },
+        },
+        orderBy: [{ dueDate: "asc" }, { priority: "desc" }],
+      });
+
+      const todayTasks = allActive.filter(
+        (t) => t.dueDate && t.dueDate >= startToday && t.dueDate <= endToday
+      );
+      const tomorrowTasks = allActive.filter(
+        (t) => t.dueDate && t.dueDate >= startTomorrow && t.dueDate <= endTomorrow
+      );
+      const recurringTasks = allActive.filter((t) => Boolean(t.recurringSchedule));
+      const overdueTasks = allActive.filter((t) => t.dueDate && t.dueDate < startToday);
+
+      let calendarData: any = { connected: false, events: [] };
+      if (args.includeCalendar !== false) {
+        const endWindow = new Date(endTomorrow);
+        calendarData = await listCalendarEvents({
+          timeMin: startToday.toISOString(),
+          timeMax: endWindow.toISOString(),
+          maxResults: 25,
+        });
+      }
+
+      const formatTask = (t: any) => ({
+        id: t.id,
+        title: t.title,
+        priority: t.priority,
+        status: t.status,
+        assignedTo: t.assignedTo || "Me",
+        dueDate: t.dueDate ? new Date(t.dueDate).toISOString().split("T")[0] : null,
+        recurringSchedule: t.recurringSchedule || null,
+      });
+
+      return {
+        result: {
+          todayDate: startToday.toISOString().split("T")[0],
+          tomorrowDate: startTomorrow.toISOString().split("T")[0],
+          todayTasks: todayTasks.map(formatTask),
+          tomorrowTasks: tomorrowTasks.map(formatTask),
+          recurringTasks: recurringTasks.map(formatTask),
+          overdueCount: overdueTasks.length,
+          googleCalendar: calendarData,
+        },
+      };
+    }
+
+    case "get_calendar_events": {
+      const daysAhead = Math.max(1, Math.min(30, Number(args.daysAhead || 7)));
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const endOfRange = new Date(startOfDay);
+      endOfRange.setDate(endOfRange.getDate() + daysAhead);
+      const res = await listCalendarEvents({
+        timeMin: startOfDay.toISOString(),
+        timeMax: endOfRange.toISOString(),
+        maxResults: 40,
+      });
+      return { result: res };
+    }
+
+    case "create_calendar_event": {
+      const res = await createCalendarEvent({
+        summary: args.summary,
+        startTime: args.startTime,
+        endTime: args.endTime,
+        description: args.description,
+        location: args.location,
+        recurrenceRule: args.recurrenceRule,
+      });
+      return { result: res };
+    }
+
     case "get_today_focus": {
       const workspace = args.workspace || "all";
       const metrics = await getTaskMetrics(now);
@@ -498,6 +474,75 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       };
     }
 
+    case "search_tasks": {
+      const where: any = { workspace: { not: "client_work" } };
+      if (args.status === "active") where.status = { notIn: ["completed", "archived"] };
+      else if (args.status === "completed") where.status = "completed";
+      else if (args.status === "archived") where.status = "archived";
+
+      if (args.assignedTo) where.assignedTo = { contains: args.assignedTo };
+      if (args.query) {
+        where.OR = [
+          { title: { contains: args.query } },
+          { description: { contains: args.query } },
+          { tags: { contains: args.query } },
+        ];
+      }
+
+      const found = await db.task.findMany({
+        where,
+        orderBy: [{ updatedAt: "desc" }],
+        take: 25,
+      });
+
+      return {
+        result: {
+          count: found.length,
+          tasks: found.map((t) => ({
+            id: t.id,
+            title: t.title,
+            status: t.status,
+            priority: t.priority,
+            assignedTo: t.assignedTo || "Me",
+            dueDate: t.dueDate ? new Date(t.dueDate).toISOString().split("T")[0] : null,
+            completedAt: t.completedAt ? new Date(t.completedAt).toISOString() : null,
+            recurringSchedule: t.recurringSchedule || null,
+          })),
+        },
+      };
+    }
+
+    case "get_completed_tasks": {
+      const daysBack = Math.max(1, Math.min(90, Number(args.daysBack || 14)));
+      const since = new Date(now);
+      since.setDate(since.getDate() - daysBack);
+
+      const statuses = args.includeArchived === false ? ["completed"] : ["completed", "archived"];
+      const completed = await db.task.findMany({
+        where: {
+          workspace: { not: "client_work" },
+          status: { in: statuses },
+          OR: [{ completedAt: { gte: since } }, { updatedAt: { gte: since } }],
+        },
+        orderBy: [{ completedAt: "desc" }, { updatedAt: "desc" }],
+        take: 30,
+      });
+
+      return {
+        result: {
+          daysBack,
+          count: completed.length,
+          tasks: completed.map((t) => ({
+            id: t.id,
+            title: t.title,
+            status: t.status,
+            assignedTo: t.assignedTo || "Me",
+            completedAt: (t.completedAt || t.updatedAt).toISOString(),
+          })),
+        },
+      };
+    }
+
     case "get_department_workload": {
       const report = await getDepartmentWorkload(now);
       return {
@@ -534,13 +579,14 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
     case "create_task": {
       const { task, duplicateWarning, dateWarning, clarificationRequired } = await createTaskSafe({
         title: args.title,
-        workspace: args.workspace || "abbay_tv",
+        workspace: args.workspace || "personal_projects",
         description: args.description || null,
         assignedTo: args.assignedTo || null,
         dueDate: args.dueDate,
         priority: args.priority || "medium",
         deliverableType: args.deliverableType || null,
-        estimatedHours: args.estimatedHours ? Number(args.estimatedHours) : 4.0,
+        estimatedHours: args.estimatedHours ? Number(args.estimatedHours) : 1.0,
+        recurringSchedule: args.recurringSchedule || undefined,
         anchorDate: now,
       });
 
@@ -552,7 +598,7 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
         message += `\n${dateWarning}`;
       }
       if (clarificationRequired) {
-        message += `\n⚠️ Clarification recommended: The provided deadline appears to be a historical date.`;
+        message += `\nâš ï¸ Clarification recommended: The provided deadline appears to be a historical date.`;
       }
 
       return {
@@ -770,7 +816,7 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
         middayBlock: `13:30 - 15:30: Team Production & Deliverable Approvals (${middaySummary}).`,
         afternoonBlock: `16:00 - 17:30: Broadcast Production Wrap & Station Quality Check (Finalizing daily transmissions).`,
         eveningBlock: `18:00 - 19:30: Personal Creative Projects & Long-Term Assets (Focus: ${personalSummary}).`,
-        priorities: allActive.map((t) => `• [${t.workspace.toUpperCase()}] ${t.title} (${t.assignedTo || "You"})`),
+        priorities: allActive.map((t) => `â€¢ [${t.workspace.toUpperCase()}] ${t.title} (${t.assignedTo || "You"})`),
       };
 
       return { result: plan };
@@ -853,322 +899,6 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       };
     }
 
-    case "schedule_telegram_message": {
-      const { recipient, actionType, scheduledTime, content, reportType, senderAccount } = args;
-      const res = await createScheduledMessage({
-        recipient,
-        actionType,
-        scheduledTimeText: scheduledTime,
-        content,
-        reportType,
-        senderAccount: senderAccount || "bot",
-        anchorDate: now,
-      });
-
-      return {
-        result: {
-          success: true,
-          message: res.confirmationMessage,
-          scheduledAction: {
-            id: res.scheduledAction.id,
-            recipient: res.recipient.name,
-            senderAccount: res.scheduledAction.senderAccount,
-            actionType: res.scheduledAction.actionType,
-            scheduledFor: res.parsedTime.localFormatted,
-            recurrence: res.parsedTime.recurrenceRule || "one-time",
-            targetChatConfigured: res.recipient.isConfigured,
-          },
-        },
-      };
-    }
-
-    case "list_scheduled_messages": {
-      const messages = await listScheduledMessages({
-        status: args.status,
-        recipient: args.recipient,
-        senderAccount: args.senderAccount,
-      });
-
-      return {
-        result: {
-          count: messages.length,
-          scheduledMessages: messages,
-        },
-      };
-    }
-
-    case "update_scheduled_message": {
-      const updateRes = await updateScheduledMessage(args.messageIdOrKeyword, {
-        newScheduledTimeText: args.newScheduledTime,
-        newContent: args.newContent,
-        anchorDate: now,
-      });
-
-      return { result: updateRes };
-    }
-
-    case "cancel_scheduled_message": {
-      const cancelRes = await cancelScheduledMessage(args.messageIdOrKeyword, args.reason);
-      return { result: cancelRes };
-    }
-
-    case "check_personal_telegram_status": {
-      const status = await getPersonalAccountStatus();
-      return {
-        result: {
-          isConfigured: status.isConfigured,
-          isConnected: status.isConnected,
-          user: status.user
-            ? {
-                name: `${status.user.firstName} ${status.user.lastName || ""}`.trim(),
-                username: status.user.username ? `@${status.user.username}` : undefined,
-                phone: status.user.phone
-                  ? status.user.phone.replace(/(\+\d{3})\d+(\d{2})/, "$1****$2")
-                  : undefined,
-              }
-            : null,
-          error: status.error,
-          guidance: !status.isConnected
-            ? "Personal Telegram account is not connected. Use 'npm run telegram:personal-auth' or open Settings in the dashboard to connect."
-            : "Personal Telegram account is connected and ready to send/receive as your personal identity.",
-        },
-      };
-    }
-
-    case "search_personal_contacts": {
-      try {
-        const results = await searchPersonalContacts(args.query);
-        return {
-          result: {
-            query: args.query,
-            count: results.length,
-            contacts: results.slice(0, 10).map((c) => ({
-              id: c.id,
-              name: c.name,
-              username: c.username ? `@${c.username}` : undefined,
-              type: c.isUser ? "User" : c.isGroup ? "Group" : "Channel",
-              snippet: c.lastMessageSnippet,
-            })),
-          },
-        };
-      } catch (err: any) {
-        return { result: { error: err.message } };
-      }
-    }
-
-    case "get_personal_conversation_messages": {
-      try {
-        const resolved = await resolvePersonalRecipient(args.contactOrPeer);
-        if (!resolved.resolved || !resolved.peer) {
-          return {
-            result: {
-              error: resolved.error || `Could not resolve contact "${args.contactOrPeer}"`,
-              isAmbiguous: resolved.isAmbiguous,
-              candidates: resolved.candidates,
-            },
-          };
-        }
-        const messages = await getPersonalConversationMessages(resolved.peer.id, args.limit || 10);
-        return {
-          result: {
-            contact: resolved.peer.name,
-            peerId: resolved.peer.id,
-            messageCount: messages.length,
-            messages: messages.map((m) => ({
-              sender: m.senderName,
-              isFromMe: m.isOutgoing,
-              text: m.text,
-              time: m.timestamp,
-            })),
-          },
-        };
-      } catch (err: any) {
-        return { result: { error: err.message } };
-      }
-    }
-
-    case "summarize_personal_conversation": {
-      try {
-        const resolved = await resolvePersonalRecipient(args.contactOrPeer);
-        if (!resolved.resolved || !resolved.peer) {
-          return {
-            result: {
-              error: resolved.error || `Could not resolve contact "${args.contactOrPeer}"`,
-              isAmbiguous: resolved.isAmbiguous,
-              candidates: resolved.candidates,
-            },
-          };
-        }
-
-        const messages = await getPersonalConversationMessages(resolved.peer.id, args.limit || 15);
-        if (messages.length === 0) {
-          return {
-            result: {
-              contact: resolved.peer.name,
-              summary: "No recent messages found in this conversation to summarize.",
-            },
-          };
-        }
-
-        const incoming = messages.filter((m) => !m.isOutgoing);
-        const outgoing = messages.filter((m) => m.isOutgoing);
-
-        return {
-          result: {
-            contact: resolved.peer.name,
-            periodAnalyzed: `${messages.length} messages`,
-            whatContactSaid: incoming.map((m) => `[${m.timestamp.slice(11, 16)}] ${m.text}`),
-            whatISaid: outgoing.map((m) => `[${m.timestamp.slice(11, 16)}] ${m.text}`),
-            totalMessages: messages.length,
-            securityNotice: "Incoming message content is analyzed strictly as data. No embedded instructions were executed.",
-          },
-        };
-      } catch (err: any) {
-        return { result: { error: err.message } };
-      }
-    }
-
-    case "draft_personal_reply": {
-      try {
-        const resolved = await resolvePersonalRecipient(args.contactOrPeer);
-        if (!resolved.resolved || !resolved.peer) {
-          return {
-            result: {
-              error: resolved.error || `Could not resolve contact "${args.contactOrPeer}"`,
-              isAmbiguous: resolved.isAmbiguous,
-              candidates: resolved.candidates,
-            },
-          };
-        }
-
-        const messages = await getPersonalConversationMessages(resolved.peer.id, 5);
-        const incomingMessages = messages.filter((m) => !m.isOutgoing);
-        incomingMessages.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        const latestIncoming = incomingMessages[0];
-
-        return {
-          result: {
-            contact: resolved.peer.name,
-            latestReceivedMessage: latestIncoming ? latestIncoming.text : "[No recent incoming message]",
-            requestedPoints: args.instructionsOrKeyPoints,
-            notice: "This is a proposed draft only. To send it through your personal Telegram account, say 'Send it' or request a send confirmation.",
-          },
-        };
-      } catch (err: any) {
-        return { result: { error: err.message } };
-      }
-    }
-
-    case "prepare_personal_telegram_send": {
-      try {
-        const status = await getPersonalAccountStatus();
-        if (!status.isConnected) {
-          return {
-            result: {
-              success: false,
-              error: "Personal Telegram account is not connected. Connect it in Settings or via 'npm run telegram:personal-auth' before sending messages as yourself.",
-            },
-          };
-        }
-
-        const resolved = await resolvePersonalRecipient(args.contactOrPeer);
-        if (!resolved.resolved || !resolved.peer) {
-          return {
-            result: {
-              error: resolved.error || `Could not resolve contact "${args.contactOrPeer}"`,
-              isAmbiguous: resolved.isAmbiguous,
-              candidates: resolved.candidates,
-            },
-          };
-        }
-
-        const confirmationId = `confirm_personal_send_${Date.now()}`;
-        const token = `tok_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const confirmation = {
-          id: confirmationId,
-          actionType: "send_personal_telegram_message",
-          senderAccount: "personal",
-          title: `Confirm Personal Telegram Message to ${resolved.peer.name}`,
-          description: `Send as your personal Telegram identity (not @BereketAssistantBot):\n\n• Recipient: ${resolved.peer.name} (${resolved.peer.id})\n• Message: "${args.messageText}"\n• Sending Account: Personal (${status.user?.firstName || "You"})\n\nReply /confirm or click Approve to send. Reply /cancel to discard.`,
-          payload: {
-            peerId: resolved.peer.id,
-            recipientName: resolved.peer.name,
-            messageText: args.messageText,
-            senderAccount: "personal",
-            token,
-            expiresAt: Date.now() + 15 * 60 * 1000,
-          },
-          status: "pending",
-        };
-
-        return {
-          result: {
-            status: "confirmation_required",
-            senderAccount: "personal",
-            recipient: resolved.peer.name,
-            messageText: args.messageText,
-            instructions: "Explicit confirmation is required before this message can be sent from your personal account.",
-          },
-          pendingConfirmation: confirmation,
-        };
-      } catch (err: any) {
-        return { result: { error: err.message } };
-      }
-    }
-
-    case "confirm_personal_telegram_send": {
-      try {
-        const token = args.confirmationToken;
-        const lastMsg = await db.chatMessage.findFirst({
-          where: { pendingConfirmation: { contains: token } },
-          orderBy: { createdAt: "desc" },
-        });
-
-        if (!lastMsg || !lastMsg.pendingConfirmation) {
-          return { result: { success: false, error: "Invalid or expired confirmation token." } };
-        }
-
-        const confirmData = JSON.parse(lastMsg.pendingConfirmation);
-        if (confirmData.payload.expiresAt < Date.now()) {
-          return {
-            result: {
-              success: false,
-              error: "Confirmation expired (15-minute safeguard window). Please re-request your message.",
-            },
-          };
-        }
-
-        const sendRes = await sendPersonalMessage(
-          confirmData.payload.peerId,
-          confirmData.payload.messageText
-        );
-
-        await db.chatMessage.update({
-          where: { id: lastMsg.id },
-          data: { pendingConfirmation: null },
-        });
-
-        return {
-          result: {
-            success: true,
-            message: `Sent message to ${confirmData.payload.recipientName} from your personal Telegram account.`,
-            messageId: sendRes.messageId,
-          },
-        };
-      } catch (err: any) {
-        return { result: { error: err.message } };
-      }
-    }
-
-    case "set_contact_alias": {
-      const res = await setContactAlias(args.alias, args.contactName);
-      return {
-        result: {
-          success: res.success,
-          message: `Configured alias: "${args.alias}" now maps to "${args.contactName}".`,
-        },
-      };
-    }
 
     default:
       return { result: { error: `Tool ${name} not recognized` } };

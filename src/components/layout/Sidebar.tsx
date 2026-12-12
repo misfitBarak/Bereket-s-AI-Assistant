@@ -3,20 +3,16 @@
 import React from "react";
 import {
   MessageSquare,
-  LayoutDashboard,
+  Calendar,
   CheckSquare,
-  Tv,
-  TrendingUp,
-  Award,
+  Users,
   Settings,
   ChevronLeft,
   ChevronRight,
   Sun,
   Moon,
-  Sparkles,
-  Users,
+  LogOut,
 } from "lucide-react";
-import { WorkspaceType } from "@/types";
 
 interface SidebarProps {
   activeTab: string;
@@ -48,41 +44,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
       color: "text-blue-500",
     },
     {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-      color: "text-slate-500",
+      id: "schedule",
+      label: "Today & Schedule",
+      icon: Calendar,
+      color: "text-emerald-500",
     },
     {
       id: "tasks",
-      label: "All Deliverables",
+      label: "Tasks & Projects",
       icon: CheckSquare,
       color: "text-indigo-500",
     },
     {
-      id: "abbay_tv",
-      label: "Abbay TV Graphics",
-      icon: Tv,
-      color: "text-blue-600",
-      pill: "TV",
-    },
-    {
-      id: "personal_projects",
-      label: "Personal Projects",
-      icon: TrendingUp,
-      color: "text-purple-500",
-      pill: "Personal",
-    },
-    {
-      id: "growth",
-      label: "Growth & Accomplishments",
-      icon: Award,
-      color: "text-amber-500",
-      pill: "Growth",
+      id: "team_memory",
+      label: "Team & Memory",
+      icon: Users,
+      color: "text-pink-500",
     },
     {
       id: "settings",
-      label: "Settings & AI",
+      label: "Settings & Calendar",
       icon: Settings,
       color: "text-slate-500",
     },
@@ -211,23 +192,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     Bereket
                   </span>
                   <span className="text-[10px] text-slate-500 block truncate">
-                    Abbay TV Graphics Lead
+                    Personal Assistant
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0" title="Active">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              </div>
+              <button
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" });
+                  window.location.href = "/login";
+                }}
+                title="Log Out"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-200 dark:hover:bg-slate-700/60 transition flex-shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
             </div>
           ) : (
-            <div
-              title="Bereket (Abbay TV Graphics Lead)"
-              className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center w-full"
+            <button
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.href = "/login";
+              }}
+              title="Log Out"
+              className="p-2 rounded-xl text-slate-500 hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center w-full"
             >
-              <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs">
-                BT
-              </div>
-            </div>
+              <LogOut className="w-4 h-4" />
+            </button>
           )}
         </div>
       </aside>

@@ -33,44 +33,34 @@ export const Header: React.FC<HeaderProps> = ({
   const titles: Record<string, { title: string; subtitle: string; icon: any }> = {
     chat: {
       title: "AI Assistant",
-      subtitle: "Conversational Command Center",
+      subtitle: "Personal scheduling, tasks & calendar",
       icon: Sparkles,
     },
-    dashboard: {
-      title: "Command Dashboard",
-      subtitle: "Overview, deadlines, metrics",
+    schedule: {
+      title: "Today & Schedule",
+      subtitle: "Today, Tomorrow, Recurring & Google Calendar",
       icon: null,
     },
     tasks: {
-      title: "Deliverables & Tasks",
-      subtitle: "Master multi-workspace registry",
+      title: "Tasks & Projects",
+      subtitle: "Personal & delegated tasks",
       icon: null,
     },
-    abbay_tv: {
-      title: "Abbay TV Graphics Department",
-      subtitle: "Team workload, promos, lower thirds & broadcast reports",
-      icon: Tv,
-    },
-    personal_projects: {
-      title: "Personal Projects & Ambitions",
-      subtitle: "YouTube masterclass, motion presets & AI pipelines",
-      icon: TrendingUp,
-    },
-    growth: {
-      title: "Growth & Accomplishments",
-      subtitle: "Major milestones, deliverable breakthroughs, progress updates, and career growth",
-      icon: Award,
+    team_memory: {
+      title: "Team & Memory",
+      subtitle: "Delegated tasks & assistant memory",
+      icon: null,
     },
     settings: {
-      title: "System Settings",
-      subtitle: "AI models, API keys, and database backups",
+      title: "Settings & Calendar",
+      subtitle: "Gemini AI, Google Calendar & backups",
       icon: null,
     },
   };
 
   const current = titles[activeTab] || {
-    title: "Command Center",
-    subtitle: "Personal AI Workspace",
+    title: "Personal Assistant",
+    subtitle: "Tasks, Schedule & AI",
     icon: null,
   };
 

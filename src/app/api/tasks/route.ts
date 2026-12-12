@@ -160,7 +160,10 @@ export async function PUT(req: NextRequest) {
       data.status = updates.status;
       if (updates.status === "completed" && !currentTask.completedAt) {
         data.completedAt = new Date();
-      } else if (updates.status !== "completed") {
+      } else if (updates.status === "archived") {
+        // Preserve completedAt if already completed, otherwise set it on archive
+        if (!currentTask.completedAt) data.completedAt = new Date();
+      } else if (updates.status !== "completed" && updates.status !== "archived") {
         data.completedAt = null;
       }
     }
@@ -211,6 +214,51 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ success: true, task: updatedTask });
   } catch (error: any) {
     console.error("PUT /api/tasks error:", error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { ids, action, dueDate } = body as {
+      ids: string[];
+      action: "complete" | "reopen" | "archive" | "restore" | "reschedule" | "delete";
+      dueDate?: string | null;
+    };
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return NextResponse.json({ success: false, error: "Task IDs are required" }, { status: 400 });
+    }
+
+    if (action === "delete") {
+      const result = await db.task.deleteMany({ where: { id: { in: ids } } });
+      return NextResponse.json({ success: true, count: result.count });
+    }
+
+    const data: any = {};
+    if (action === "complete") {
+      data.status = "completed";
+      data.completedAt = new Date();
+    } else if (action === "reopen" || action === "restore") {
+      data.status = "todo";
+      data.completedAt = null;
+    } else if (action === "archive") {
+      data.status = "archived";
+    } else if (action === "reschedule") {
+      data.dueDate = dueDate ? resolveDateDetailed(dueDate, { allowHistorical: true }).date : null;
+    } else {
+      return NextResponse.json({ success: false, error: "Unsupported bulk action" }, { status: 400 });
+    }
+
+    const result = await db.task.updateMany({
+      where: { id: { in: ids } },
+      data,
+    });
+
+    return NextResponse.json({ success: true, count: result.count });
+  } catch (error: any) {
+    console.error("PATCH /api/tasks error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

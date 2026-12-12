@@ -5,9 +5,9 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Abbay AI Command Center — Personal Workspace & TV Operations",
+  title: "GSD — Personal Tasks & Assistant",
   description:
-    "AI-powered personal command center for Abbay TV Graphics Department, broadcast deliverables, and personal media projects.",
+    "GSD: Personal task manager, recurring scheduler, Google Calendar sync, and Gemini AI assistant.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.png",

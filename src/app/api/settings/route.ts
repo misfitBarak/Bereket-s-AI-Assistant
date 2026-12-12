@@ -46,16 +46,8 @@ export async function GET() {
       }
     }
 
-    const hasTelegramToken = Boolean(settingsMap.get("TELEGRAM_BOT_TOKEN") || process.env.TELEGRAM_BOT_TOKEN);
-    const hasTelegramAllowedUser = Boolean(
-      settingsMap.get("TELEGRAM_ALLOWED_USER_ID") || process.env.TELEGRAM_ALLOWED_USER_ID
-    );
-    const hasTelegramWebhookSecret = Boolean(
-      settingsMap.get("TELEGRAM_WEBHOOK_SECRET") || process.env.TELEGRAM_WEBHOOK_SECRET
-    );
-
-    const { getPersonalAccountStatus } = await import("@/lib/telegram/personalClient");
-    const personalStatus = await getPersonalAccountStatus();
+    const { getCalendarStatus } = await import("@/lib/services/googleCalendarService");
+    const googleCalendar = await getCalendarStatus();
 
     return NextResponse.json({
       success: true,
@@ -68,19 +60,7 @@ export async function GET() {
         hasAnthropicKey,
         hasGroqKey,
         ollamaBaseUrl,
-        telegram: {
-          configured: hasTelegramToken && hasTelegramAllowedUser,
-          hasToken: hasTelegramToken,
-          hasAllowedUser: hasTelegramAllowedUser,
-          hasWebhookSecret: hasTelegramWebhookSecret,
-          webhookEndpoint: "/api/telegram/webhook",
-        },
-        telegramPersonal: {
-          isConfigured: personalStatus.isConfigured,
-          isConnected: personalStatus.isConnected,
-          user: personalStatus.user,
-          error: personalStatus.error,
-        },
+        googleCalendar,
       },
     });
   } catch (error: any) {
@@ -105,6 +85,8 @@ export async function POST(req: NextRequest) {
       telegramPersonalApiId,
       telegramPersonalApiHash,
       telegramContactAliases,
+      googleClientId,
+      googleClientSecret,
     } = body;
 
     const upsertSetting = async (key: string, value: string | undefined) => {
@@ -123,12 +105,8 @@ export async function POST(req: NextRequest) {
     if (anthropicKey !== undefined) await upsertSetting("ANTHROPIC_API_KEY", anthropicKey);
     if (groqKey !== undefined) await upsertSetting("GROQ_API_KEY", groqKey);
     if (ollamaBaseUrl !== undefined) await upsertSetting("OLLAMA_BASE_URL", ollamaBaseUrl);
-    if (telegramToken !== undefined) await upsertSetting("TELEGRAM_BOT_TOKEN", telegramToken);
-    if (telegramAllowedUserId !== undefined) await upsertSetting("TELEGRAM_ALLOWED_USER_ID", telegramAllowedUserId);
-    if (telegramWebhookSecret !== undefined) await upsertSetting("TELEGRAM_WEBHOOK_SECRET", telegramWebhookSecret);
-    if (telegramPersonalApiId !== undefined) await upsertSetting("TELEGRAM_PERSONAL_API_ID", telegramPersonalApiId);
-    if (telegramPersonalApiHash !== undefined) await upsertSetting("TELEGRAM_PERSONAL_API_HASH", telegramPersonalApiHash);
-    if (telegramContactAliases !== undefined) await upsertSetting("TELEGRAM_CONTACT_ALIASES", typeof telegramContactAliases === "string" ? telegramContactAliases : JSON.stringify(telegramContactAliases));
+    if (googleClientId !== undefined) await upsertSetting("GOOGLE_CLIENT_ID", googleClientId.trim());
+    if (googleClientSecret !== undefined) await upsertSetting("GOOGLE_CLIENT_SECRET", googleClientSecret.trim());
 
     return NextResponse.json({ success: true, message: "Settings saved successfully" });
   } catch (error: any) {

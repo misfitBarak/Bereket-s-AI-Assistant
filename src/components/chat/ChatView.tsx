@@ -14,6 +14,8 @@ import {
   ArrowRight,
   RefreshCw,
   SlidersHorizontal,
+  SquarePen,
+  History,
 } from "lucide-react";
 import { ChatMessageItem, ActionConfirmation } from "@/types";
 
@@ -24,29 +26,30 @@ interface ChatViewProps {
 
 export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSettings }) => {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [conversationId, setConversationId] = useState<string>(() => `chat_${Date.now()}`);
+  const [conversations, setConversations] = useState<
+    Array<{ conversationId: string; title: string; updatedAt: string }>
+  >([]);
+  const [showHistory, setShowHistory] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [activeProvider, setActiveProvider] = useState<string>("Autonomous Engine (Demo)");
+  const [activeProvider, setActiveProvider] = useState<string>("Gemini");
   const [isDemoMode, setIsDemoMode] = useState<boolean>(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Suggested prompt chips
   const promptSuggestions = [
-    "What should I focus on today?",
+    "What do I have today and tomorrow?",
+    "Show me my Google Calendar events.",
+    "Add a recurring daily task to review priorities.",
+    "What tasks did I assign to my team?",
     "Show me everything overdue.",
-    "Add a task for Dani to finish the MMA media pack by Thursday.",
-    "What is everyone in the Graphics Department working on?",
-    "I have three urgent adverts and two people available. Help me distribute the workload.",
-    "Plan my week around Abbay TV broadcast priorities and team coordination.",
-    "I need to finish a personal video project this month. Help me break it into tasks.",
-    "What have I been neglecting lately?",
-    "Summarize my completed work this week.",
-    "Show my recent accomplishments and growth progress.",
+    "Schedule a Google Calendar event tomorrow at 10 AM.",
   ];
 
-  const fetchMessages = async () => {
+  const fetchMessages = async (targetConvId: string = conversationId) => {
     try {
-      const res = await fetch("/api/chat?conversationId=default");
+      const res = await fetch(`/api/chat?conversationId=${encodeURIComponent(targetConvId)}`);
       const data = await res.json();
       if (data.success && data.messages) {
         setMessages(data.messages);
@@ -54,6 +57,29 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
     } catch (err) {
       console.error("Failed to fetch messages:", err);
     }
+  };
+
+  const fetchConversations = async () => {
+    try {
+      const res = await fetch("/api/chat?action=conversations");
+      const data = await res.json();
+      if (data.success && data.conversations) {
+        setConversations(data.conversations);
+      }
+    } catch {}
+  };
+
+  const handleNewChat = () => {
+    const freshId = `chat_${Date.now()}`;
+    setConversationId(freshId);
+    setMessages([]);
+    setShowHistory(false);
+  };
+
+  const handleSelectConversation = async (targetId: string) => {
+    setConversationId(targetId);
+    setShowHistory(false);
+    await fetchMessages(targetId);
   };
 
   const fetchSettings = async () => {
@@ -70,8 +96,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
   };
 
   useEffect(() => {
-    fetchMessages();
+    // Always start clean & new on mount; load past chat titles for the History menu
     fetchSettings();
+    fetchConversations();
   }, []);
 
   useEffect(() => {
@@ -87,7 +114,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
     // Optimistically add user message
     const tempUserMsg: ChatMessageItem = {
       id: `temp_${Date.now()}`,
-      conversationId: "default",
+      conversationId,
       role: "user",
       content: text,
       createdAt: new Date().toISOString(),
@@ -99,7 +126,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, conversationId: "default" }),
+        body: JSON.stringify({ message: text, conversationId }),
       });
       const data = await res.json();
 
@@ -107,13 +134,14 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
         setMessages((prev) => [...prev, data.message]);
         if (data.message.providerUsed) setActiveProvider(data.message.providerUsed);
         if (data.message.isDemoMode !== undefined) setIsDemoMode(data.message.isDemoMode);
+        fetchConversations();
         onRefreshData?.();
       } else {
         setMessages((prev) => [
           ...prev,
           {
             id: `err_${Date.now()}`,
-            conversationId: "default",
+            conversationId,
             role: "assistant",
             content: `Error: ${data.error || "Failed to communicate with assistant"}`,
             createdAt: new Date().toISOString(),
@@ -125,7 +153,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
         ...prev,
         {
           id: `err_${Date.now()}`,
-          conversationId: "default",
+          conversationId,
           role: "assistant",
           content: `Network connection error: ${err.message}`,
           createdAt: new Date().toISOString(),
@@ -164,66 +192,94 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950">
+    <div className="flex flex-col h-full bg-transparent">
       {/* Top Assistant Status Header */}
-      <div className="px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+      <div className="px-4 sm:px-6 py-3 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <div className="w-9 h-9 rounded-xl liquid-glow-pill flex items-center justify-center text-white">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-bold text-slate-900 dark:text-white">
-                Personal AI Command Center
+                AI Assistant
               </h1>
-              {isDemoMode ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                  Demo Mode (Intelligent Engine)
-                </span>
-              ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                  Cloud AI Connected
-                </span>
-              )}
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                {isDemoMode ? "Local Mode" : "Gemini Ready"}
+              </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Active Provider: <span className="font-medium text-slate-700 dark:text-slate-300">{activeProvider}</span>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Tasks, schedule, Google Calendar & team memory
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2">
           {isDemoMode && onOpenSettings && (
             <button
               onClick={onOpenSettings}
               className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              Configure API Key
+              <span className="hidden sm:inline">API Key</span>
             </button>
           )}
           <button
-            onClick={fetchMessages}
-            title="Refresh conversation"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            onClick={() => setShowHistory((v) => !v)}
+            title="Chat History"
+            className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5"
           >
-            <RefreshCw className="w-4 h-4" />
+            <History className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">History</span>
           </button>
+          <button
+            onClick={handleNewChat}
+            title="New Chat"
+            className="text-xs px-3 py-1.5 rounded-xl liquid-glow-pill text-white font-semibold transition flex items-center gap-1.5"
+          >
+            <SquarePen className="w-3.5 h-3.5" />
+            <span>New Chat</span>
+          </button>
+
+          {showHistory && (
+            <div className="absolute right-0 top-11 w-72 max-h-80 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-2 z-30">
+              <div className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Recent Chats
+              </div>
+              {conversations.length === 0 ? (
+                <div className="px-2.5 py-3 text-xs text-slate-400">No saved chats yet.</div>
+              ) : (
+                conversations.map((c) => (
+                  <button
+                    key={c.conversationId}
+                    onClick={() => handleSelectConversation(c.conversationId)}
+                    className={`w-full text-left px-2.5 py-2 rounded-xl text-xs transition truncate ${
+                      c.conversationId === conversationId
+                        ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    {c.title}
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 space-y-6">
         {messages.length === 0 && !isLoading && (
-          <div className="max-w-md mx-auto my-12 p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="max-w-md mx-auto my-12 p-8 text-center liquid-glass rounded-3xl">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center mx-auto mb-3">
               <Sparkles className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
-              AI Assistant Ready
+              Hi Bereket — how can I help?
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-              Welcome, Bereket! Your command center is cleared and ready for fresh instructions. Ask me to plan tasks, coordinate team workload, or draft broadcast reports.
+              Ask me to plan today or tomorrow, add recurring tasks, check who is handling delegated work, or add events to your Google Calendar.
             </p>
           </div>
         )}
@@ -322,7 +378,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
             </div>
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-4 text-sm text-slate-500 dark:text-slate-400 flex items-center gap-3">
               <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
-              <span>Analyzing department workload and database records...</span>
+              <span>Checking your tasks and calendar...</span>
             </div>
           </div>
         )}
@@ -348,7 +404,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
       </div>
 
       {/* Input Form Bar */}
-      <div className="p-4 md:p-6 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
+      <div className="p-4 md:p-5 liquid-glass-soft border-t border-slate-200/70 dark:border-white/[0.06] shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -360,20 +416,17 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Instruct the assistant (e.g. 'What should I focus on today?', 'Add a task for Dani...')"
-            className="w-full pl-5 pr-14 py-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-inner"
+            placeholder="Ask anything (e.g. 'What do I have tomorrow?', 'Add Dentist to calendar Friday at 2pm')"
+            className="w-full pl-5 pr-14 py-3.5 rounded-2xl border border-slate-300/80 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
           />
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className="absolute right-2 p-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 disabled:hover:bg-blue-600 transition shadow-sm"
+            className="absolute right-2 p-2.5 rounded-xl liquid-glow-pill text-white disabled:opacity-40 transition"
           >
             <Send className="w-4 h-4" />
           </button>
         </form>
-        <p className="text-center text-[11px] text-slate-400 dark:text-slate-500 mt-2">
-          Abbay AI Assistant tracks broadcast deliverables, growth, and team workload across Abbay TV and personal media. Consequential actions require approval.
-        </p>
       </div>
     </div>
   );

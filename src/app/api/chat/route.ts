@@ -5,6 +5,40 @@ import { processUserMessage } from "@/lib/ai/engine";
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const action = searchParams.get("action");
+
+    if (action === "conversations") {
+      const userMessages = await db.chatMessage.findMany({
+        where: { role: "user" },
+        orderBy: { createdAt: "asc" },
+        select: {
+          conversationId: true,
+          content: true,
+          createdAt: true,
+        },
+      });
+
+      const convMap = new Map<string, { conversationId: string; title: string; updatedAt: string }>();
+      for (const m of userMessages) {
+        const existing = convMap.get(m.conversationId);
+        if (!existing) {
+          convMap.set(m.conversationId, {
+            conversationId: m.conversationId,
+            title: m.content.length > 48 ? m.content.slice(0, 48) + "..." : m.content,
+            updatedAt: m.createdAt.toISOString(),
+          });
+        } else {
+          existing.updatedAt = m.createdAt.toISOString();
+        }
+      }
+
+      const conversations = Array.from(convMap.values()).sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+
+      return NextResponse.json({ success: true, conversations: conversations.slice(0, 20) });
+    }
+
     const conversationId = searchParams.get("conversationId") || "default";
 
     const messages = await db.chatMessage.findMany({

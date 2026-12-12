@@ -996,13 +996,14 @@ export async function createTaskSafe(data: {
   priority?: string;
   deliverableType?: string;
   estimatedHours?: number;
+  recurringSchedule?: string;
   projectId?: string;
   tags?: string;
   anchorDate?: Date;
   allowHistorical?: boolean;
   allowDuplicate?: boolean;
 }) {
-  const workspace = data.workspace || "abbay_tv";
+  const workspace = data.workspace || "personal_projects";
   const anchor = data.anchorDate || new Date();
 
   // Duplicate check
@@ -1036,7 +1037,8 @@ export async function createTaskSafe(data: {
       deliverableType: data.deliverableType || null,
       assignedTo: data.assignedTo || null,
       dueDate: parsedDueDate,
-      estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : 4.0,
+      estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : 1.0,
+      recurringSchedule: data.recurringSchedule || null,
       projectId: data.projectId || null,
       tags: data.tags || null,
     },

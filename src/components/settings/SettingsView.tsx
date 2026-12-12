@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -25,6 +25,7 @@ import {
   Plus,
   MessageSquare,
   Terminal,
+  Calendar,
 } from "lucide-react";
 import { AIProviderConfig } from "@/types";
 
@@ -46,6 +47,11 @@ export const SettingsView: React.FC = () => {
   const [telegramToken, setTelegramToken] = useState("");
   const [telegramAllowedUserId, setTelegramAllowedUserId] = useState("");
   const [telegramWebhookSecret, setTelegramWebhookSecret] = useState("");
+
+  // Google Calendar inputs
+  const [googleClientId, setGoogleClientId] = useState("");
+  const [googleClientSecret, setGoogleClientSecret] = useState("");
+  const [savingGoogle, setSavingGoogle] = useState(false);
 
   // Show/Hide key toggles
   const [showKeys, setShowKeys] = useState(false);
@@ -95,7 +101,6 @@ export const SettingsView: React.FC = () => {
 
   useEffect(() => {
     fetchSettings();
-    fetchPersonalStatus();
   }, []);
 
   const handleStartPersonalLogin = async () => {
@@ -433,7 +438,7 @@ export const SettingsView: React.FC = () => {
                 type={showKeys ? "text" : "password"}
                 value={geminiKey}
                 onChange={(e) => setGeminiKey(e.target.value)}
-                placeholder={config?.hasGeminiKey ? "••••••••••••••••••••••••" : "Paste AIzaSy..."}
+                placeholder={config?.hasGeminiKey ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "Paste AIzaSy..."}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
               />
             </div>
@@ -451,7 +456,7 @@ export const SettingsView: React.FC = () => {
                 type={showKeys ? "text" : "password"}
                 value={openAIKey}
                 onChange={(e) => setOpenAIKey(e.target.value)}
-                placeholder={config?.hasOpenAIKey ? "••••••••••••••••••••••••" : "Paste sk-..."}
+                placeholder={config?.hasOpenAIKey ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "Paste sk-..."}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
               />
             </div>
@@ -469,7 +474,7 @@ export const SettingsView: React.FC = () => {
                 type={showKeys ? "text" : "password"}
                 value={groqKey}
                 onChange={(e) => setGroqKey(e.target.value)}
-                placeholder={config?.hasGroqKey ? "••••••••••••••••••••••••" : "Paste gsk_..."}
+                placeholder={config?.hasGroqKey ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "Paste gsk_..."}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
               />
             </div>
@@ -487,7 +492,7 @@ export const SettingsView: React.FC = () => {
                 type={showKeys ? "text" : "password"}
                 value={anthropicKey}
                 onChange={(e) => setAnthropicKey(e.target.value)}
-                placeholder={config?.hasAnthropicKey ? "••••••••••••••••••••••••" : "Paste sk-ant-..."}
+                placeholder={config?.hasAnthropicKey ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "Paste sk-ant-..."}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
               />
             </div>
@@ -506,385 +511,113 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Telegram Bot Integration Card */}
+      {/* Google Calendar Integration Card */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <Send className="w-4 h-4 text-sky-500" />
+            <Calendar className="w-4 h-4 text-emerald-600" />
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Telegram Bot Integration
+              Google Calendar Integration
             </h2>
           </div>
-          {config?.telegram?.configured ? (
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-              Active &amp; Authorized
-            </span>
-          ) : (
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-              Setup Required
-            </span>
-          )}
-        </div>
-
-        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-          Access your personal AI command center directly from Telegram on your phone or desktop. Supports <code>/tasks</code>, <code>/briefing</code>, <code>/status</code>, and natural conversational voice &amp; text management powered by Google Gemini and live database tools.
-        </p>
-
-        {/* Security & Webhook Info Callout */}
-        <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-blue-500" /> Security Status:
-            </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Private 1-to-1 Only &bull; Strict Numeric ID Whitelist
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-            Webhook Endpoint: <code>/api/telegram/webhook</code>
-          </div>
-        </div>
-
-        <form onSubmit={handleSaveSettings} className="space-y-4 pt-1">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Telegram Bot Token
-                </label>
-                {config?.telegram?.hasToken && (
-                  <span className="text-[10px] text-emerald-600 font-semibold">Configured</span>
-                )}
-              </div>
-              <input
-                type={showKeys ? "text" : "password"}
-                value={telegramToken}
-                onChange={(e) => setTelegramToken(e.target.value)}
-                placeholder={config?.telegram?.hasToken ? "••••••••••••••••••••••••" : "Paste from @BotFather"}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white font-mono"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Allowed Telegram User ID
-                </label>
-                {config?.telegram?.hasAllowedUser && (
-                  <span className="text-[10px] text-emerald-600 font-semibold">Configured</span>
-                )}
-              </div>
-              <input
-                type="text"
-                value={telegramAllowedUserId}
-                onChange={(e) => setTelegramAllowedUserId(e.target.value)}
-                placeholder={config?.telegram?.hasAllowedUser ? "User ID Configured" : "e.g. 123456789"}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white font-mono"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Webhook Secret Token
-                </label>
-                {config?.telegram?.hasWebhookSecret && (
-                  <span className="text-[10px] text-emerald-600 font-semibold">Configured</span>
-                )}
-              </div>
-              <input
-                type={showKeys ? "text" : "password"}
-                value={telegramWebhookSecret}
-                onChange={(e) => setTelegramWebhookSecret(e.target.value)}
-                placeholder={config?.telegram?.hasWebhookSecret ? "••••••••••••••••" : "Optional custom secret"}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white font-mono"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end pt-1">
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs transition shadow-sm"
-            >
-              {saving ? "Saving..." : "Save Telegram Configuration"}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* Personal Telegram Account Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Personal Telegram Account (User MTProto Client)
-            </h2>
-          </div>
-          {config?.telegramPersonal?.isConnected ? (
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-              Connected &bull; Active
-            </span>
-          ) : config?.telegramPersonal?.isConfigured ? (
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-              Session Exists &bull; Disconnected
-            </span>
-          ) : (
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-              Not Connected
-            </span>
-          )}
-        </div>
-
-        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-          Allows the AI assistant to interact with your personal contacts and conversations on your behalf. Messages sent through this integration appear under your own personal Telegram identity, distinct from <code>@BereketAssistantBot</code>. Immediate personal sends always require your explicit confirmation.
-        </p>
-
-        {personalMsg && (
-          <div
-            className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-              personalMsg.type === "success"
-                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                : "bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800"
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+              config?.googleCalendar?.connected
+                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
             }`}
           >
-            {personalMsg.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
-            )}
-            <span>{personalMsg.text}</span>
-          </div>
-        )}
-
-        {/* Status / Account Details */}
-        {config?.telegramPersonal?.isConnected && config.telegramPersonal.user ? (
-          <div className="p-4 bg-purple-50/50 dark:bg-purple-950/20 rounded-xl border border-purple-200 dark:border-purple-800/50 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>{config.telegramPersonal.user.firstName} {config.telegramPersonal.user.lastName || ""}</span>
-                  {config.telegramPersonal.user.username && (
-                    <span className="text-xs font-normal text-purple-600 dark:text-purple-400">
-                      @{config.telegramPersonal.user.username}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Phone: {config.telegramPersonal.user.phone || "Hidden"} &bull; ID: {config.telegramPersonal.user.id}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleDisconnectPersonal}
-                disabled={personalLoading}
-                className="px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-medium transition"
-              >
-                {personalLoading ? "Disconnecting..." : "Disconnect Account"}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {/* Terminal CLI Recommendation */}
-            <div className="p-3 bg-slate-900 text-slate-100 rounded-xl text-xs space-y-2">
-              <div className="flex items-center gap-2 font-semibold text-sky-400">
-                <Terminal className="w-4 h-4" /> Quick &amp; Private Terminal Authentication
-              </div>
-              <p className="text-[11px] text-slate-300">
-                You can authenticate your personal Telegram account directly in your PowerShell terminal without typing secrets into the browser:
-              </p>
-              <code className="block bg-slate-950 px-3 py-1.5 rounded-lg text-emerald-400 font-mono text-[11px]">
-                npm run telegram:personal-auth
-              </code>
-            </div>
-
-            {/* In-Browser Connect Form */}
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                Or Connect via Web Setup:
-              </span>
-
-              {personalAuthStep === "phone" && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Telegram API ID
-                      </label>
-                      <input
-                        type="text"
-                        value={personalApiId}
-                        onChange={(e) => setPersonalApiId(e.target.value)}
-                        placeholder="From my.telegram.org"
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Telegram API Hash
-                      </label>
-                      <input
-                        type={showKeys ? "text" : "password"}
-                        value={personalApiHash}
-                        onChange={(e) => setPersonalApiHash(e.target.value)}
-                        placeholder="From my.telegram.org"
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                        Phone Number (with Country Code)
-                      </label>
-                      <input
-                        type="text"
-                        value={personalPhone}
-                        onChange={(e) => setPersonalPhone(e.target.value)}
-                        placeholder="+251911234567"
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleStartPersonalLogin}
-                      disabled={personalLoading}
-                      className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs transition"
-                    >
-                      {personalLoading ? "Sending Code..." : "Send Verification Code"}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {personalAuthStep === "code" && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Verification Code (Check your Telegram app)
-                    </label>
-                    <input
-                      type="text"
-                      value={personalCode}
-                      onChange={(e) => setPersonalCode(e.target.value)}
-                      placeholder="Enter 5-digit code"
-                      className="w-48 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-center tracking-widest text-lg"
-                    />
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCompletePersonalLogin}
-                      disabled={personalLoading}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition"
-                    >
-                      {personalLoading ? "Verifying..." : "Verify & Connect Account"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPersonalAuthStep("phone")}
-                      className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs"
-                    >
-                      Back
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {personalAuthStep === "2fa" && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Two-Step Verification (2FA) Password
-                    </label>
-                    <input
-                      type="password"
-                      value={personalPassword}
-                      onChange={(e) => setPersonalPassword(e.target.value)}
-                      placeholder="Enter your 2FA password"
-                      className="w-64 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"
-                    />
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCompletePersonalLogin}
-                      disabled={personalLoading}
-                      className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs transition"
-                    >
-                      {personalLoading ? "Authenticating..." : "Authenticate with 2FA"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPersonalAuthStep("phone")}
-                      className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs"
-                    >
-                      Back
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Contact Aliases Directory */}
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <MessageSquare className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-            Contact Aliases Directory (e.g. &quot;wife&quot; &rarr; Contact Name)
+            {config?.googleCalendar?.connected
+              ? `Connected (${config.googleCalendar.email || "Primary Calendar"})`
+              : "Not Connected"}
           </span>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Map conversational keywords to specific contacts so you can say &quot;Find my conversation with my wife&quot; or &quot;Tell Dani...&quot;.
-          </p>
+        </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
-            {Object.entries(contactAliases).length === 0 ? (
-              <span className="text-xs text-slate-400 italic">No custom aliases configured yet.</span>
-            ) : (
-              Object.entries(contactAliases).map(([alias, name]) => (
-                <span
-                  key={alias}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-medium border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
-                >
-                  <code className="text-purple-600 dark:text-purple-400 font-semibold">{alias}</code>
-                  <span>&rarr;</span>
-                  <span>{name}</span>
-                </span>
-              ))
-            )}
+        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          Connect your Google Calendar so your Personal Assistant can view your upcoming schedule and add events or reminders directly. Add your Google Cloud OAuth Client ID and Secret below, save, then click Connect Google Account.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Google OAuth Client ID
+            </label>
+            <input
+              type="text"
+              placeholder={config?.googleCalendar?.hasOAuthApp ? "Configured (enter new value to replace)" : "xxxx.apps.googleusercontent.com"}
+              value={googleClientId}
+              onChange={(e) => setGoogleClientId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+            />
           </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Google OAuth Client Secret
+            </label>
+            <input
+              type={showKeys ? "text" : "password"}
+              placeholder={config?.googleCalendar?.hasOAuthApp ? "Configured (enter new value to replace)" : "GOCSPX-..."}
+              value={googleClientSecret}
+              onChange={(e) => setGoogleClientSecret(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+            />
+          </div>
+        </div>
 
-          <div className="flex items-center gap-2 pt-2">
-            <input
-              type="text"
-              value={newAliasKey}
-              onChange={(e) => setNewAliasKey(e.target.value)}
-              placeholder="Alias (e.g. wife)"
-              className="w-36 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
-            />
-            <span className="text-xs text-slate-400">&rarr;</span>
-            <input
-              type="text"
-              value={newAliasValue}
-              onChange={(e) => setNewAliasValue(e.target.value)}
-              placeholder="Real Contact Name"
-              className="w-48 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
-            />
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={savingGoogle || (!googleClientId.trim() && !googleClientSecret.trim())}
+            onClick={async () => {
+              setSavingGoogle(true);
+              try {
+                const res = await fetch("/api/settings", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    ...(googleClientId.trim() ? { googleClientId: googleClientId.trim() } : {}),
+                    ...(googleClientSecret.trim() ? { googleClientSecret: googleClientSecret.trim() } : {}),
+                  }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                  setGoogleClientId("");
+                  setGoogleClientSecret("");
+                  setMessage({ text: "Google OAuth credentials saved.", type: "success" });
+                  fetchSettings();
+                }
+              } finally {
+                setSavingGoogle(false);
+              }
+            }}
+            className="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white text-xs font-semibold disabled:opacity-50"
+          >
+            {savingGoogle ? "Saving..." : "Save OAuth Credentials"}
+          </button>
+
+          {config?.googleCalendar?.hasOAuthApp && !config?.googleCalendar?.connected && (
+            <a
+              href="/api/calendar/auth"
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Connect Google Account
+            </a>
+          )}
+
+          {config?.googleCalendar?.connected && (
             <button
               type="button"
-              onClick={handleAddAlias}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-700 text-white text-xs font-medium hover:bg-slate-700 flex items-center gap-1"
+              onClick={async () => {
+                await fetch("/api/calendar/events", { method: "DELETE" });
+                setMessage({ text: "Google Calendar disconnected.", type: "success" });
+                fetchSettings();
+              }}
+              className="px-4 py-2 rounded-xl border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/30"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Alias
+              Disconnect Calendar
             </button>
-          </div>
+          )}
         </div>
       </div>
 

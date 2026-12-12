@@ -68,10 +68,10 @@ export default function LoginPage() {
             <Lock className="w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white mb-2 flex items-center justify-center gap-2">
-            Abbay AI Command Center
+            GSD
           </h1>
           <p className="text-sm text-slate-400">
-            Station Graphics Department & Executive Operations
+            Personal Tasks, Schedule & AI Assistant
           </p>
         </div>
 

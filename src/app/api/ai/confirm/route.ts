@@ -50,16 +50,6 @@ export async function POST(req: NextRequest) {
         await db.project.delete({ where: { id: projectId } });
         resultMessage = `Project "${proj.title}" was confirmed and deleted.`;
       }
-    } else if (actionType === "send_personal_telegram_message" && payload.peerId) {
-      const { sendPersonalMessage } = await import("@/lib/telegram/personalClient");
-      if (payload.expiresAt && payload.expiresAt < Date.now()) {
-        return NextResponse.json(
-          { success: false, error: "Confirmation expired (15-minute safeguard window). Please re-request your message." },
-          { status: 400 }
-        );
-      }
-      await sendPersonalMessage(payload.peerId, payload.messageText);
-      resultMessage = `Message dispatched to "${payload.recipientName}" from your personal Telegram account.`;
     } else {
       resultMessage = "Approved action processed.";
     }

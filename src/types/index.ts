@@ -1,6 +1,6 @@
 export type WorkspaceType = "abbay_tv" | "client_work" | "personal_projects";
 
-export type TaskStatus = "backlog" | "todo" | "in_progress" | "in_review" | "blocked" | "completed";
+export type TaskStatus = "backlog" | "todo" | "in_progress" | "in_review" | "blocked" | "completed" | "archived";
 
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 
@@ -169,4 +169,9 @@ export interface AIProviderConfig {
   isDemoMode: boolean;
   telegram?: TelegramConfig;
   telegramPersonal?: TelegramPersonalConfig;
+  googleCalendar?: {
+    hasOAuthApp: boolean;
+    connected: boolean;
+    email: string | null;
+  };
 }

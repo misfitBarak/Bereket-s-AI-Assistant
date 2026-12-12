@@ -29,7 +29,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [deliverableType, setDeliverableType] = useState("Promo");
   const [assignedTo, setAssignedTo] = useState("Dani");
   const [dueDate, setDueDate] = useState("");
-  const [estimatedHours, setEstimatedHours] = useState("4.0");
+  const [estimatedHours, setEstimatedHours] = useState("1.0");
+  const [recurringSchedule, setRecurringSchedule] = useState("");
   const [tags, setTags] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +47,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setDueDate(
         initialTask.dueDate ? new Date(initialTask.dueDate).toISOString().split("T")[0] : ""
       );
-      setEstimatedHours(initialTask.estimatedHours ? String(initialTask.estimatedHours) : "4.0");
+      setEstimatedHours(initialTask.estimatedHours ? String(initialTask.estimatedHours) : "1.0");
+      setRecurringSchedule(initialTask.recurringSchedule || "");
       setTags(initialTask.tags || "");
     } else {
       setTitle("");
@@ -56,8 +58,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       setPriority("medium");
       setDeliverableType("Promo");
       setAssignedTo(defaultWorkspace === "abbay_tv" ? "Dani" : "Bereket");
-      setDueDate(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]);
-      setEstimatedHours("4.0");
+      setDueDate(new Date().toISOString().split("T")[0]);
+      setEstimatedHours("1.0");
+      setRecurringSchedule("");
       setTags("");
     }
     setError("");
@@ -85,7 +88,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         deliverableType,
         assignedTo,
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-        estimatedHours: parseFloat(estimatedHours) || 4.0,
+        estimatedHours: parseFloat(estimatedHours) || 1.0,
+        recurringSchedule: recurringSchedule.trim() || null,
         tags: tags.trim() || null,
       });
       onClose();
@@ -283,6 +287,24 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               placeholder="Add key deliverable specs, DaVinci Resolve settings, safe margins, or audio notes..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+              Recurring Schedule (Optional)
+            </label>
+            <select
+              value={recurringSchedule}
+              onChange={(e) => setRecurringSchedule(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">One-time task (Not recurring)</option>
+              <option value="Daily">Daily</option>
+              <option value="Every Monday">Every Monday</option>
+              <option value="Every Friday">Every Friday</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Monthly">Monthly</option>
+            </select>
           </div>
 
           <div>

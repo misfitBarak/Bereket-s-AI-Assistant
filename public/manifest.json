@@ -1,11 +1,11 @@
 {
-  "name": "Abbay AI Command Center",
-  "short_name": "CommandCenter",
-  "description": "AI Personal Assistant & Abbay TV Graphics Department Command Center",
+  "name": "GSD",
+  "short_name": "GSD",
+  "description": "GSD — Personal task manager, recurring scheduler, Google Calendar sync, and Gemini AI assistant.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#2563eb",
+  "background_color": "#0b0d14",
+  "theme_color": "#6c63ff",
   "icons": [
     {
       "src": "/icon.png",
