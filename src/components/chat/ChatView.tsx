@@ -16,6 +16,8 @@ import {
   SlidersHorizontal,
   SquarePen,
   History,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { ChatMessageItem, ActionConfirmation } from "@/types";
 
@@ -35,7 +37,58 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
   const [isLoading, setIsLoading] = useState(false);
   const [activeProvider, setActiveProvider] = useState<string>("Gemini");
   const [isDemoMode, setIsDemoMode] = useState<boolean>(true);
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const savedTts = localStorage.getItem("gsd_tts_enabled");
+    if (savedTts === "true") setAutoSpeak(true);
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const stripMarkdownForSpeech = (text: string) =>
+    text
+      .replace(/```[\s\S]*?```/g, "")
+      .replace(/[*_`#>~]/g, "")
+      .replace(/\[(.*?)\]\(.*?\)/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const stopSpeaking = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingMsgId(null);
+  };
+
+  const speakText = (text: string, msgId: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (speakingMsgId === msgId) {
+      stopSpeaking();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const clean = stripMarkdownForSpeech(text);
+    if (!clean) return;
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.rate = 1.02;
+    utterance.onend = () => setSpeakingMsgId(null);
+    utterance.onerror = () => setSpeakingMsgId(null);
+    setSpeakingMsgId(msgId);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const toggleAutoSpeak = () => {
+    const next = !autoSpeak;
+    setAutoSpeak(next);
+    localStorage.setItem("gsd_tts_enabled", String(next));
+    if (!next) stopSpeaking();
+  };
 
   // Suggested prompt chips
   const promptSuggestions = [
@@ -134,6 +187,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
         setMessages((prev) => [...prev, data.message]);
         if (data.message.providerUsed) setActiveProvider(data.message.providerUsed);
         if (data.message.isDemoMode !== undefined) setIsDemoMode(data.message.isDemoMode);
+        if (autoSpeak && data.message.content) {
+          speakText(data.message.content, data.message.id);
+        }
         fetchConversations();
         onRefreshData?.();
       } else {
@@ -224,6 +280,18 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
               <span className="hidden sm:inline">API Key</span>
             </button>
           )}
+          <button
+            onClick={toggleAutoSpeak}
+            title={autoSpeak ? "Auto-read replies: ON" : "Auto-read replies: OFF"}
+            className={`text-xs px-2.5 py-1.5 rounded-lg border transition flex items-center gap-1.5 ${
+              autoSpeak
+                ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-400"
+                : "border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{autoSpeak ? "Voice On" : "Voice"}</span>
+          </button>
           <button
             onClick={() => setShowHistory((v) => !v)}
             title="Chat History"
@@ -328,6 +396,31 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
 
                 {/* Render Content */}
                 <div className="whitespace-pre-wrap font-sans">{msg.content}</div>
+
+                {/* Read Aloud (Text-to-Speech) button for assistant replies */}
+                {!isUser && msg.content && (
+                  <div className="mt-2.5 flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={() => speakText(msg.content, msg.id)}
+                      className={`text-[11px] px-2 py-1 rounded-lg inline-flex items-center gap-1 transition ${
+                        speakingMsgId === msg.id
+                          ? "bg-indigo-500/20 text-indigo-400 font-semibold"
+                          : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      {speakingMsgId === msg.id ? (
+                        <>
+                          <VolumeX className="w-3 h-3" /> Stop
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-3 h-3" /> Listen
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
 
                 {/* Consequential Action Confirmation Card */}
                 {msg.pendingConfirmation && (

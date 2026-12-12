@@ -1,4 +1,5 @@
 const { app, BrowserWindow, shell } = require("electron");
+const path = require("path");
 
 const GSD_URL = process.env.GSD_APP_URL || "https://bereketsaiassistant.vercel.app";
 
@@ -9,6 +10,7 @@ function createWindow() {
     minWidth: 390,
     minHeight: 620,
     title: "GSD",
+    icon: path.join(__dirname, "icon.png"),
     backgroundColor: "#0b0d14",
     autoHideMenuBar: true,
     webPreferences: {

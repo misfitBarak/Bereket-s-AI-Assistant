@@ -33,6 +33,32 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Apply custom GSD checkmark launcher icon
+        working-directory: mobile
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'EOF'
+          from PIL import Image
+          import os
+          src = Image.open("icon.png").convert("RGBA")
+          sizes = {
+            "mipmap-mdpi": 48,
+            "mipmap-hdpi": 72,
+            "mipmap-xhdpi": 96,
+            "mipmap-xxhdpi": 144,
+            "mipmap-xxxhdpi": 192,
+          }
+          res_dir = "android/app/src/main/res"
+          for folder, sz in sizes.items():
+            d = os.path.join(res_dir, folder)
+            if os.path.isdir(d):
+              resized = src.resize((sz, sz), Image.Resampling.LANCZOS)
+              for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                target = os.path.join(d, name)
+                if os.path.exists(target):
+                  resized.save(target)
+          EOF
+
       - name: Build Android Debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug

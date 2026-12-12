@@ -184,17 +184,8 @@ export default function Home() {
         {activeTab === "settings" && <SettingsView />}
       </main>
 
-      {/* Centered Floating Plus Button ABOVE the Curved Dock */}
-      <div className="relative z-20 md:hidden shrink-0 px-4 pb-3 pt-1 pointer-events-none flex flex-col items-center gap-2.5">
-        <button
-          onClick={() => handleOpenTaskModal()}
-          aria-label="Add Task"
-          className="pointer-events-auto w-12 h-12 rounded-full liquid-glow-pill text-white flex items-center justify-center hover:scale-105 active:scale-95 transition"
-        >
-          <Plus className="w-5 h-5 stroke-[2.5]" />
-        </button>
-
-        {/* Curved Liquid-Glass Mobile Dock (Today, Upcoming, Assistant) */}
+      {/* Curved Liquid-Glass Mobile Dock (Today, Upcoming, Assistant) */}
+      <div className="relative z-20 md:hidden shrink-0 px-4 pb-3 pt-1 pointer-events-none">
         <nav className="pointer-events-auto w-full h-16 rounded-[30px] liquid-glass grid grid-cols-3 items-center px-3">
           {primaryTabs.map((tab) => {
             const Icon = tab.icon;
