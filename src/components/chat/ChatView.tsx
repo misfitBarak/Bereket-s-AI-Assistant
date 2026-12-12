@@ -16,8 +16,8 @@ import {
   SlidersHorizontal,
   SquarePen,
   History,
-  Volume2,
-  VolumeX,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { ChatMessageItem, ActionConfirmation } from "@/types";
 
@@ -37,57 +37,89 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
   const [isLoading, setIsLoading] = useState(false);
   const [activeProvider, setActiveProvider] = useState<string>("Gemini");
   const [isDemoMode, setIsDemoMode] = useState<boolean>(true);
-  const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
-  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState<boolean>(false);
+  const [speechSupported, setSpeechSupported] = useState<boolean>(false);
+  const [speechError, setSpeechError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const baseInputRef = useRef<string>("");
 
   useEffect(() => {
-    const savedTts = localStorage.getItem("gsd_tts_enabled");
-    if (savedTts === "true") setAutoSpeak(true);
+    if (typeof window !== "undefined") {
+      const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      setSpeechSupported(Boolean(SR));
+    }
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
     };
   }, []);
 
-  const stripMarkdownForSpeech = (text: string) =>
-    text
-      .replace(/```[\s\S]*?```/g, "")
-      .replace(/[*_`#>~]/g, "")
-      .replace(/\[(.*?)\]\(.*?\)/g, "$1")
-      .replace(/\s+/g, " ")
-      .trim();
-
-  const stopSpeaking = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSpeakingMsgId(null);
+  const stopListening = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {}
+    setIsListening(false);
   };
 
-  const speakText = (text: string, msgId: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (speakingMsgId === msgId) {
-      stopSpeaking();
+  const toggleListening = () => {
+    if (isListening) {
+      stopListening();
       return;
     }
-    window.speechSynthesis.cancel();
-    const clean = stripMarkdownForSpeech(text);
-    if (!clean) return;
-    const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.rate = 1.02;
-    utterance.onend = () => setSpeakingMsgId(null);
-    utterance.onerror = () => setSpeakingMsgId(null);
-    setSpeakingMsgId(msgId);
-    window.speechSynthesis.speak(utterance);
-  };
 
-  const toggleAutoSpeak = () => {
-    const next = !autoSpeak;
-    setAutoSpeak(next);
-    localStorage.setItem("gsd_tts_enabled", String(next));
-    if (!next) stopSpeaking();
+    if (typeof window === "undefined") return;
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) {
+      setSpeechError("Voice input is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+
+    try {
+      const recognition = new SR();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = "en-US";
+
+      baseInputRef.current = input.trim();
+      setSpeechError(null);
+
+      recognition.onresult = (event: any) => {
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        const cleanTranscript = transcript.trim();
+        setInput(
+          baseInputRef.current
+            ? cleanTranscript
+              ? `${baseInputRef.current} ${cleanTranscript}`
+              : baseInputRef.current
+            : cleanTranscript
+        );
+      };
+
+      recognition.onerror = (event: any) => {
+        if (event.error === "not-allowed") {
+          setSpeechError("Microphone access denied. Please allow mic permission in your browser.");
+        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+          setSpeechError(`Voice input error: ${event.error}`);
+        }
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setSpeechError("Could not start voice recording.");
+      setIsListening(false);
+    }
   };
 
   // Suggested prompt chips
@@ -162,6 +194,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
     const text = (textToSend || input).trim();
     if (!text || isLoading) return;
 
+    if (isListening) stopListening();
     setInput("");
 
     // Optimistically add user message
@@ -187,9 +220,6 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
         setMessages((prev) => [...prev, data.message]);
         if (data.message.providerUsed) setActiveProvider(data.message.providerUsed);
         if (data.message.isDemoMode !== undefined) setIsDemoMode(data.message.isDemoMode);
-        if (autoSpeak && data.message.content) {
-          speakText(data.message.content, data.message.id);
-        }
         fetchConversations();
         onRefreshData?.();
       } else {
@@ -280,18 +310,6 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
               <span className="hidden sm:inline">API Key</span>
             </button>
           )}
-          <button
-            onClick={toggleAutoSpeak}
-            title={autoSpeak ? "Auto-read replies: ON" : "Auto-read replies: OFF"}
-            className={`text-xs px-2.5 py-1.5 rounded-lg border transition flex items-center gap-1.5 ${
-              autoSpeak
-                ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-400"
-                : "border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-            }`}
-          >
-            {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{autoSpeak ? "Voice On" : "Voice"}</span>
-          </button>
           <button
             onClick={() => setShowHistory((v) => !v)}
             title="Chat History"
@@ -397,31 +415,6 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
                 {/* Render Content */}
                 <div className="whitespace-pre-wrap font-sans">{msg.content}</div>
 
-                {/* Read Aloud (Text-to-Speech) button for assistant replies */}
-                {!isUser && msg.content && (
-                  <div className="mt-2.5 flex items-center justify-end">
-                    <button
-                      type="button"
-                      onClick={() => speakText(msg.content, msg.id)}
-                      className={`text-[11px] px-2 py-1 rounded-lg inline-flex items-center gap-1 transition ${
-                        speakingMsgId === msg.id
-                          ? "bg-indigo-500/20 text-indigo-400 font-semibold"
-                          : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.06]"
-                      }`}
-                    >
-                      {speakingMsgId === msg.id ? (
-                        <>
-                          <VolumeX className="w-3 h-3" /> Stop
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="w-3 h-3" /> Listen
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
-
                 {/* Consequential Action Confirmation Card */}
                 {msg.pendingConfirmation && (
                   <div className="mt-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200">
@@ -498,6 +491,18 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
 
       {/* Input Form Bar */}
       <div className="p-4 md:p-5 liquid-glass-soft border-t border-slate-200/70 dark:border-white/[0.06] shrink-0">
+        {speechError && (
+          <div className="max-w-4xl mx-auto mb-2 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
+            <span>{speechError}</span>
+            <button
+              type="button"
+              onClick={() => setSpeechError(null)}
+              className="text-rose-200 hover:text-white ml-2 font-semibold"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -509,16 +514,41 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask anything (e.g. 'What do I have tomorrow?', 'Add Dentist to calendar Friday at 2pm')"
-            className="w-full pl-5 pr-14 py-3.5 rounded-2xl border border-slate-300/80 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+            placeholder={
+              isListening
+                ? "Listening... speak now"
+                : "Ask anything (e.g. 'What do I have tomorrow?', 'Add Dentist to calendar Friday at 2pm')"
+            }
+            className="w-full pl-5 pr-24 py-3.5 rounded-2xl border border-slate-300/80 dark:border-white/[0.1] bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
           />
-          <button
-            type="submit"
-            disabled={!input.trim() || isLoading}
-            className="absolute right-2 p-2.5 rounded-xl liquid-glow-pill text-white disabled:opacity-40 transition"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+          <div className="absolute right-2 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleListening}
+              disabled={isLoading}
+              title={
+                !speechSupported
+                  ? "Voice input (Chrome/Edge)"
+                  : isListening
+                  ? "Stop voice recording"
+                  : "Voice to text"
+              }
+              className={`p-2.5 rounded-xl transition flex items-center justify-center ${
+                isListening
+                  ? "bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse"
+                  : "text-slate-500 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.08] border border-transparent"
+              }`}
+            >
+              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </button>
+            <button
+              type="submit"
+              disabled={!input.trim() || isLoading}
+              className="p-2.5 rounded-xl liquid-glow-pill text-white disabled:opacity-40 transition"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
         </form>
       </div>
     </div>
