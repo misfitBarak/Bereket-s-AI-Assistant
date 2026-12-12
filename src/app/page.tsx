@@ -98,7 +98,7 @@ export default function Home() {
           onClick={() => setActiveTab("today")}
           className="flex items-center gap-2.5 text-left"
         >
-          <div className="w-8 h-8 rounded-xl liquid-gold-orb text-white flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl liquid-glow-pill text-white flex items-center justify-center">
             <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
           </div>
           <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
@@ -147,7 +147,7 @@ export default function Home() {
             title="Settings & Google Calendar"
             className={`p-2 rounded-xl transition ${
               activeTab === "settings"
-                ? "bg-slate-200 dark:bg-amber-500/15 text-amber-600 dark:text-[#F5C56C]"
+                ? "bg-slate-200 dark:bg-slate-800 text-blue-600 dark:text-blue-400"
                 : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
@@ -189,10 +189,10 @@ export default function Home() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-full text-[11px] font-medium transition ${
-                  active ? "text-amber-600 dark:text-[#F5C56C] font-semibold" : "text-slate-500 dark:text-[#9c9284]"
+                  active ? "text-indigo-500 dark:text-indigo-300 font-semibold" : "text-slate-500 dark:text-slate-400"
                 }`}
               >
-                <span className={`p-1.5 rounded-full transition ${active ? "bg-amber-500/20 shadow-[0_0_14px_rgba(212,155,67,0.3)]" : ""}`}>
+                <span className={`p-1.5 rounded-full transition ${active ? "bg-indigo-500/20" : ""}`}>
                   <Icon className="w-4 h-4" />
                 </span>
                 <span>{tab.label}</span>
