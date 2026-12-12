@@ -90,12 +90,6 @@ export default function Home() {
 
   return (
     <div className="relative flex flex-col h-screen w-screen overflow-hidden bg-gradient-to-br from-indigo-100 via-purple-50 to-cyan-100 dark:bg-none dark:obsidian-aurora-bg text-slate-900 dark:text-slate-100">
-      {/* Rich Luminous Ambient Orbs (makes translucent liquid glass visibly refract & pop) */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div className="absolute -top-24 -left-20 w-[30rem] h-[30rem] rounded-full bg-indigo-500/35 dark:bg-indigo-500/35 blur-[110px]" />
-        <div className="absolute top-1/4 -right-24 w-[32rem] h-[32rem] rounded-full bg-violet-500/30 dark:bg-fuchsia-500/25 blur-[120px]" />
-        <div className="absolute -bottom-28 left-1/3 w-[28rem] h-[28rem] rounded-full bg-cyan-400/30 dark:bg-cyan-400/22 blur-[110px]" />
-      </div>
 
       {/* Slim Liquid-Glass Top Navigation Bar */}
       <header className="relative z-20 h-14 px-4 sm:px-6 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between shrink-0">
