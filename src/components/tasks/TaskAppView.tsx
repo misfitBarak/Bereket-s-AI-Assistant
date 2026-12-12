@@ -73,10 +73,10 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
 
   // Selected day in the interactive week strip (defaults to local Today)
   const [selectedDateStr, setSelectedDateStr] = useState<string>(() => toLocalYMD(new Date()));
-  // Upcoming view filter & search
+  // Upcoming view filter & search (null = default schedule view)
   const [upcomingFilter, setUpcomingFilter] = useState<
-    "schedule" | "personal" | "work" | "delegated" | "recurring" | "completed" | "archived"
-  >("schedule");
+    "personal" | "work" | "judge_yitay" | "recurring" | "completed" | "archived" | null
+  >(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -511,7 +511,15 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
 
     if (upcomingFilter === "personal") base = base.filter((t) => t.workspace === "personal_projects");
     if (upcomingFilter === "work") base = base.filter((t) => t.workspace === "abbay_tv");
-    if (upcomingFilter === "delegated") base = base.filter((t) => Boolean(t.assignedTo && t.assignedTo !== "Bereket"));
+    if (upcomingFilter === "judge_yitay") {
+      base = base.filter(
+        (t) =>
+          (t.workspace as string) === "judge_yitay" ||
+          t.title.toLowerCase().includes("judge") ||
+          t.title.toLowerCase().includes("yitay") ||
+          (t.tags && t.tags.toLowerCase().includes("yitay"))
+      );
+    }
     if (upcomingFilter === "recurring") base = base.filter((t) => Boolean(t.recurringSchedule));
     if (selectedMember) {
       base = base.filter((t) => t.assignedTo?.toLowerCase() === selectedMember.toLowerCase());
@@ -646,7 +654,8 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
           </div>
         )}
 
-        {/* Glass Quick-Add Card */}
+        {/* Glass Quick-Add Card (Today only — Upcoming is for searching & archiving) */}
+        {mode === "today" && (
         <form
           onSubmit={handleQuickAdd}
           className="rounded-3xl liquid-glass p-4 space-y-3"
@@ -721,6 +730,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
             </select>
           </div>
         </form>
+        )}
 
         {/* TODAY VIEW */}
         {mode === "today" && (
@@ -951,10 +961,9 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { id: "schedule", label: "Schedule" },
                   { id: "personal", label: "Personal" },
                   { id: "work", label: "Abbay TV" },
-                  { id: "delegated", label: "Delegated" },
+                  { id: "judge_yitay", label: "Judge Yitay" },
                   { id: "recurring", label: "Recurring" },
                   { id: "completed", label: `Completed (${completedTasks.length})` },
                   { id: "archived", label: `Archived (${archivedTasks.length})` },
@@ -963,7 +972,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                 <button
                   key={f.id}
                   onClick={() => {
-                    setUpcomingFilter(f.id);
+                    setUpcomingFilter((prev) => (prev === f.id ? null : f.id));
                     setSelectedMember(null);
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
@@ -989,7 +998,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               </div>
             )}
 
-            {upcomingFilter !== "schedule" || selectedMember || searchQuery.trim() ? (
+            {upcomingFilter !== null || selectedMember || searchQuery.trim() ? (
               <div className="space-y-2">
                 {filteredUpcomingTasks.length === 0 ? (
                   <div className="px-3 py-8 text-center text-xs text-slate-400">
