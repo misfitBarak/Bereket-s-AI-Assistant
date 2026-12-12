@@ -63,13 +63,22 @@ body {
 /* Liquid Glass & Sculpted 3D Glass Wave Wallpaper */
 .dark .obsidian-aurora-bg {
   background-color: #0b0d14;
+}
+
+.dark .obsidian-aurora-bg::before {
+  content: "";
+  position: fixed;
+  inset: -16px;
+  z-index: 0;
+  pointer-events: none;
   background-image:
     linear-gradient(180deg, rgba(10, 12, 20, 0.22) 0%, rgba(10, 12, 20, 0.34) 100%),
     url("/bg-liquid.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  filter: blur(8px);
+  transform: scale(1.03);
 }
 
 .dark .liquid-glass {
