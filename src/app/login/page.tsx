@@ -54,7 +54,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-slate-100 dark:obsidian-aurora-bg text-slate-900 dark:text-slate-100 p-4">
+    <div className="min-h-screen w-full flex items-center justify-center bg-slate-100 obsidian-aurora-bg text-slate-900 dark:text-slate-100 p-4">
       {/* Background Decorative Glow */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-[120px]" />

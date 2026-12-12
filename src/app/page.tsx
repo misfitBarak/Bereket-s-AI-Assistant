@@ -89,7 +89,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="relative flex flex-col h-screen w-screen overflow-hidden bg-gradient-to-br from-indigo-100 via-purple-50 to-cyan-100 dark:bg-none dark:obsidian-aurora-bg text-slate-900 dark:text-slate-100">
+    <div className="relative flex flex-col h-screen w-screen overflow-hidden bg-gradient-to-br from-indigo-100 via-purple-50 to-cyan-100 obsidian-aurora-bg text-slate-900 dark:text-slate-100">
 
       {/* Slim Liquid-Glass Top Navigation Bar */}
       <header className="relative z-20 h-14 px-4 sm:px-6 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between shrink-0">

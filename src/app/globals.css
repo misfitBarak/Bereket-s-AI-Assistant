@@ -61,7 +61,7 @@ body {
 }
 
 /* Liquid Glass & Sculpted 3D Glass Wave Wallpaper */
-.obsidian-aurora-bg {
+.dark .obsidian-aurora-bg {
   background-color: #0b0d14;
   background-image:
     linear-gradient(180deg, rgba(10, 12, 20, 0.22) 0%, rgba(10, 12, 20, 0.34) 100%),
