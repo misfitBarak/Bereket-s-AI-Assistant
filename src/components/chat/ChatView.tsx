@@ -329,7 +329,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
   return (
     <div className="flex flex-col h-full bg-transparent">
       {/* Top Assistant Status Header */}
-      <div className="px-4 sm:px-6 py-3 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between shrink-0">
+      <div className="relative z-30 px-4 sm:px-6 py-3 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl liquid-glow-pill flex items-center justify-center text-white">
             <Sparkles className="w-5 h-5" />
@@ -377,7 +377,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
           </button>
 
           {showHistory && (
-            <div className="absolute right-0 top-11 w-72 max-h-80 overflow-y-auto rounded-2xl liquid-glass p-2 z-30">
+            <div className="absolute right-0 top-11 w-72 max-h-80 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#111422]/92 backdrop-blur-2xl border border-slate-200/80 dark:border-white/20 shadow-2xl p-2 z-50">
               <div className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Recent Chats
               </div>
@@ -404,7 +404,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
       </div>
 
       {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 space-y-6">
+      <div className="relative z-10 flex-1 overflow-y-auto px-4 md:px-8 py-6 space-y-6">
         {messages.length === 0 && !isLoading && (
           <div className="max-w-md mx-auto my-12 p-8 text-center liquid-glass rounded-3xl">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center mx-auto mb-3">
