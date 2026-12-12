@@ -54,3 +54,8 @@ report.html
 # OS metadata
 .DS_Store
 Thumbs.db
+.vercel
+desktop/node_modules/
+desktop/dist/
+mobile/node_modules/
+mobile/android/
