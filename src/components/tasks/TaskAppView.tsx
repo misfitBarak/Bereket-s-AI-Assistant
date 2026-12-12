@@ -60,7 +60,6 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
     mode === "upcoming" ? "tomorrow" : "today"
   );
   const [quickRepeat, setQuickRepeat] = useState<string>("");
-  const [quickAssignee, setQuickAssignee] = useState<string>("");
   const [quickSubmitting, setQuickSubmitting] = useState(false);
 
   // Helper to format local YYYY-MM-DD without UTC timezone drift
@@ -207,14 +206,13 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
           priority: "medium",
           dueDate,
           recurringSchedule: quickRepeat || null,
-          assignedTo: quickAssignee || null,
+          assignedTo: null,
         }),
       });
       const data = await res.json();
       if (data.success) {
         setQuickTitle("");
         setQuickRepeat("");
-        setQuickAssignee("");
         await loadData();
       }
     } finally {
@@ -714,19 +712,6 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               <option value="Every Monday">↻ Every Monday</option>
               <option value="Weekly">↻ Weekly</option>
               <option value="Monthly">↻ Monthly</option>
-            </select>
-
-            <select
-              value={quickAssignee}
-              onChange={(e) => setQuickAssignee(e.target.value)}
-              className="px-2 py-1 rounded-lg liquid-glass-chip text-slate-600 dark:text-slate-300 text-[11px] font-medium focus:outline-none"
-            >
-              <option value="">Myself</option>
-              {team.map((m) => (
-                <option key={m.id} value={m.name}>
-                  @{m.name}
-                </option>
-              ))}
             </select>
           </div>
         </form>
