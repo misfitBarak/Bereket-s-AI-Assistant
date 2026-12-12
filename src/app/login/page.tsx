@@ -54,17 +54,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-slate-950 text-slate-100 p-4">
+    <div className="min-h-screen w-full flex items-center justify-center bg-slate-100 dark:bg-[#0B0D14] text-slate-900 dark:text-slate-100 p-4">
       {/* Background Decorative Glow */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl" />
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-[120px]" />
+        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-violet-600/20 rounded-full blur-[120px]" />
       </div>
 
-      <div className="relative w-full max-w-md bg-slate-900 border border-slate-800/80 rounded-2xl p-8 shadow-2xl backdrop-blur-xl">
+      <div className="relative w-full max-w-md liquid-glass rounded-3xl p-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20 mb-4">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl liquid-glow-pill text-white mb-4">
             <Lock className="w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white mb-2 flex items-center justify-center gap-2">
@@ -117,7 +117,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || !password.trim()}
-            className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium rounded-xl text-sm transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full py-3 px-4 liquid-glow-pill text-white font-medium rounded-xl text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {loading ? (
               <span className="flex items-center gap-2">

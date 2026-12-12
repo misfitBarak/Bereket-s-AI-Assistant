@@ -668,8 +668,8 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               onClick={() => setQuickWhen(quickWhen === "today" ? "none" : "today")}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                 quickWhen === "today"
-                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30"
+                  : "liquid-glass-chip text-slate-600 dark:text-slate-400"
               }`}
             >
               Today
@@ -679,8 +679,8 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               onClick={() => setQuickWhen(quickWhen === "tomorrow" ? "none" : "tomorrow")}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                 quickWhen === "tomorrow"
-                  ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                  ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30"
+                  : "liquid-glass-chip text-slate-600 dark:text-slate-400"
               }`}
             >
               Tomorrow
@@ -689,7 +689,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
             <select
               value={quickRepeat}
               onChange={(e) => setQuickRepeat(e.target.value)}
-              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium focus:outline-none"
+              className="px-2 py-1 rounded-lg liquid-glass-chip text-slate-600 dark:text-slate-300 text-[11px] font-medium focus:outline-none"
             >
               <option value="">No repeat</option>
               <option value="Daily">↻ Daily</option>
@@ -701,7 +701,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
             <select
               value={quickAssignee}
               onChange={(e) => setQuickAssignee(e.target.value)}
-              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium focus:outline-none"
+              className="px-2 py-1 rounded-lg liquid-glass-chip text-slate-600 dark:text-slate-300 text-[11px] font-medium focus:outline-none"
             >
               <option value="">Myself</option>
               {team.map((m) => (
@@ -825,7 +825,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               {showCalForm && (
                 <form
                   onSubmit={handleQuickAddCalendar}
-                  className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2"
+                  className="p-3 rounded-2xl liquid-glass flex flex-col sm:flex-row gap-2"
                 >
                   <input
                     type="text"
@@ -833,19 +833,19 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                     placeholder="Event title"
                     value={calTitle}
                     onChange={(e) => setCalTitle(e.target.value)}
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+                    className="flex-1 px-3 py-1.5 rounded-xl liquid-glass-chip text-xs"
                   />
                   <input
                     type="datetime-local"
                     required
                     value={calStart}
                     onChange={(e) => setCalStart(e.target.value)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
+                    className="px-3 py-1.5 rounded-xl liquid-glass-chip text-xs"
                   />
                   <button
                     type="submit"
                     disabled={calSaving}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm"
                   >
                     {calSaving ? "Saving..." : "Save"}
                   </button>
@@ -860,7 +860,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                     {selectedDayEvents.map((ev) => (
                       <div
                         key={ev.id}
-                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40"
+                        className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl liquid-glass-soft border-l-2 border-l-emerald-400"
                       >
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
@@ -927,7 +927,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search active, completed, or archived tasks..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                className="w-full pl-9 pr-8 py-2.5 rounded-2xl liquid-glass-soft text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
               {searchQuery && (
                 <button
@@ -959,8 +959,8 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     upcomingFilter === f.id && !selectedMember
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                      ? "liquid-glow-pill text-white"
+                      : "liquid-glass-chip text-slate-600 dark:text-slate-300 hover:border-white/20"
                   }`}
                 >
                   {f.label}
@@ -991,8 +991,8 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                     }
                     className={`px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 transition ${
                       selectedMember === m.name
-                        ? "bg-blue-600 text-white"
-                        : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                        ? "liquid-glow-pill text-white"
+                        : "liquid-glass-chip text-slate-600 dark:text-slate-300"
                     }`}
                   >
                     @{m.name}
@@ -1103,7 +1103,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                         {calendarEvents.map((ev) => (
                           <div
                             key={ev.id}
-                            className="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+                            className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl liquid-glass-soft"
                           >
                             <div className="min-w-0">
                               <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
@@ -1132,7 +1132,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
 
       {/* Floating Undo Toast */}
       {undoToast && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-xl border border-slate-700 flex items-center gap-3">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full liquid-glass text-slate-900 dark:text-white text-xs font-medium flex items-center gap-3">
           <span>{undoToast.message}</span>
           <button
             onClick={async () => {
