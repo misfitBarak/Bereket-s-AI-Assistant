@@ -56,10 +56,12 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
 
   // Quick-add state (Todoist / Google Tasks style)
   const [quickTitle, setQuickTitle] = useState("");
-  const [quickWhen, setQuickWhen] = useState<"today" | "tomorrow" | "none">(
+  const [quickWhen, setQuickWhen] = useState<"today" | "tomorrow" | "custom" | "none">(
     mode === "upcoming" ? "tomorrow" : "today"
   );
+  const [quickCustomDate, setQuickCustomDate] = useState<string>("");
   const [quickRepeat, setQuickRepeat] = useState<string>("");
+  const [quickCustomRepeat, setQuickCustomRepeat] = useState<string>("");
   const [quickSubmitting, setQuickSubmitting] = useState(false);
 
   // Helper to format local YYYY-MM-DD without UTC timezone drift
@@ -195,7 +197,14 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
           ? new Date(todayStr + "T12:00:00").toISOString()
           : quickWhen === "tomorrow"
           ? new Date(tomorrowStr + "T12:00:00").toISOString()
+          : quickWhen === "custom" && quickCustomDate
+          ? new Date(quickCustomDate + "T12:00:00").toISOString()
           : null;
+
+      const resolvedRepeat =
+        quickRepeat === "__custom__"
+          ? quickCustomRepeat.trim() || null
+          : quickRepeat || null;
 
       const res = await fetch("/api/tasks", {
         method: "POST",
@@ -205,7 +214,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
           workspace: "personal_projects",
           priority: "medium",
           dueDate,
-          recurringSchedule: quickRepeat || null,
+          recurringSchedule: resolvedRepeat,
           assignedTo: null,
         }),
       });
@@ -213,6 +222,9 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
       if (data.success) {
         setQuickTitle("");
         setQuickRepeat("");
+        setQuickCustomRepeat("");
+        setQuickCustomDate("");
+        setQuickWhen(mode === "upcoming" ? "tomorrow" : "today");
         await loadData();
       }
     } finally {
@@ -702,6 +714,35 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               Tomorrow
             </button>
 
+            <label
+              className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
+                quickWhen === "custom" && quickCustomDate
+                  ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30"
+                  : "liquid-glass-chip text-slate-600 dark:text-slate-400"
+              }`}
+            >
+              <Calendar className="w-3 h-3 shrink-0" />
+              <span>
+                {quickWhen === "custom" && quickCustomDate
+                  ? new Date(quickCustomDate + "T12:00:00").toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })
+                  : "Pick Date"}
+              </span>
+              <input
+                type="date"
+                value={quickCustomDate}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuickCustomDate(val);
+                  setQuickWhen(val ? "custom" : "none");
+                }}
+                aria-label="Pick task due date"
+                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+              />
+            </label>
+
             <select
               value={quickRepeat}
               onChange={(e) => setQuickRepeat(e.target.value)}
@@ -712,7 +753,18 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
               <option value="Every Monday">↻ Every Monday</option>
               <option value="Weekly">↻ Weekly</option>
               <option value="Monthly">↻ Monthly</option>
+              <option value="__custom__">↻ Custom...</option>
             </select>
+
+            {quickRepeat === "__custom__" && (
+              <input
+                type="text"
+                value={quickCustomRepeat}
+                onChange={(e) => setQuickCustomRepeat(e.target.value)}
+                placeholder="e.g. Every 3 days"
+                className="px-2.5 py-1 rounded-lg liquid-glass-chip text-slate-700 dark:text-slate-200 placeholder-slate-400 text-[11px] focus:outline-none w-32"
+              />
+            )}
           </div>
         </form>
         )}
