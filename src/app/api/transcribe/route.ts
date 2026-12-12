@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
-const DEFAULT_TRANSCRIBE_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-2.5-flash",
-];
+// Dedicated fast Gemini speech-to-text models (~1.5s latency)
+const TRANSCRIBE_MODELS = ["gemini-transcribe-1", "gemini-3.5-transcribe"];
 
 async function callGeminiTranscribe(
   model: string,
@@ -15,7 +12,7 @@ async function callGeminiTranscribe(
 ): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
 
   try {
     const response = await fetch(url, {
@@ -70,26 +67,6 @@ async function callGeminiTranscribe(
   }
 }
 
-async function discoverFlashModels(geminiKey: string): Promise<string[]> {
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    const models: Array<{ name?: string; supportedGenerationMethods?: string[] }> = data?.models || [];
-    return models
-      .filter(
-        (m) =>
-          m.name &&
-          m.supportedGenerationMethods?.includes("generateContent") &&
-          m.name.includes("flash") &&
-          !m.name.includes("2.0")
-      )
-      .map((m) => m.name!.replace(/^models\//, ""));
-  } catch {
-    return [];
-  }
-}
-
 export async function POST(req: NextRequest) {
   try {
     const dbSettings = await db.appSetting.findMany();
@@ -122,28 +99,9 @@ export async function POST(req: NextRequest) {
     const rawMime = audioFile.type || "audio/webm";
     const cleanMime = rawMime.split(";")[0].trim() || "audio/webm";
 
-    const configuredModel = settingsMap.get("GEMINI_MODEL") || process.env.GEMINI_MODEL;
-    const tried = new Set<string>();
-    const initialModels = Array.from(
-      new Set([...(configuredModel ? [configuredModel] : []), ...DEFAULT_TRANSCRIBE_MODELS])
-    );
-
     let lastError = "Failed to transcribe audio.";
 
-    for (const model of initialModels) {
-      tried.add(model);
-      const result = await callGeminiTranscribe(model, geminiKey, cleanMime, base64Audio);
-      if (result.ok) {
-        return NextResponse.json({ success: true, text: result.text });
-      }
-      lastError = result.error;
-    }
-
-    // Auto-discover active flash models if static defaults failed
-    const discovered = await discoverFlashModels(geminiKey);
-    for (const model of discovered) {
-      if (tried.has(model)) continue;
-      tried.add(model);
+    for (const model of TRANSCRIBE_MODELS) {
       const result = await callGeminiTranscribe(model, geminiKey, cleanMime, base64Audio);
       if (result.ok) {
         return NextResponse.json({ success: true, text: result.text });

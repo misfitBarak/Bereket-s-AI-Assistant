@@ -104,7 +104,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
         "audio/ogg;codecs=opus",
       ];
       const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "";
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 })
+        : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
 
       audioChunksRef.current = [];
       recorder.ondataavailable = (e) => {
