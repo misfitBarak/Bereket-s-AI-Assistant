@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
-const TRANSCRIBE_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const DEFAULT_TRANSCRIBE_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-2.5-flash",
+];
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,9 +39,14 @@ export async function POST(req: NextRequest) {
     const rawMime = audioFile.type || "audio/webm";
     const cleanMime = rawMime.split(";")[0].trim() || "audio/webm";
 
+    const configuredModel = settingsMap.get("GEMINI_MODEL") || process.env.GEMINI_MODEL;
+    const transcribeModels = Array.from(
+      new Set([...(configuredModel ? [configuredModel] : []), ...DEFAULT_TRANSCRIBE_MODELS])
+    );
+
     let lastError = "Failed to transcribe audio.";
 
-    for (const model of TRANSCRIBE_MODELS) {
+    for (const model of transcribeModels) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
