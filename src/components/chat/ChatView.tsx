@@ -377,7 +377,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
           </button>
 
           {showHistory && (
-            <div className="absolute right-0 top-11 w-72 max-h-80 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#111422]/92 backdrop-blur-2xl border border-slate-200/80 dark:border-white/20 shadow-2xl p-2 z-50">
+            <div className="absolute right-0 top-11 w-72 max-h-80 overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#111422]/90 backdrop-blur-2xl border border-slate-200/80 dark:border-white/20 shadow-2xl p-2 z-50">
               <div className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Recent Chats
               </div>
