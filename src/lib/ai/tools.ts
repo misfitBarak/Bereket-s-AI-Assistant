@@ -10,6 +10,7 @@ import {
 import {
   listCalendarEvents,
   createCalendarEvent,
+  deleteCalendarEvents,
   getCalendarStatus,
 } from "../services/googleCalendarService";
 
@@ -92,7 +93,7 @@ export const AI_TOOLS: ToolDefinition[] = [
   },
   {
     name: "create_calendar_event",
-    description: "Add a new event, meeting, time block, or reminder to the user's Google Calendar.",
+    description: "Add a new event, meeting, time block, or reminder to the user's Google Calendar. ONLY use this when the user explicitly asks to add or schedule something on Google Calendar.",
     parameters: {
       type: "object",
       properties: {
@@ -104,6 +105,33 @@ export const AI_TOOLS: ToolDefinition[] = [
         recurrenceRule: { type: "string", description: "Optional RFC5545 RRULE (e.g. 'FREQ=WEEKLY;BYDAY=MO' or 'FREQ=DAILY')" },
       },
       required: ["summary", "startTime"],
+    },
+  },
+  {
+    name: "delete_calendar_events",
+    description: "Delete one or more events from the connected Google Calendar by event ID, title/keyword, or all upcoming events in the next N days.",
+    parameters: {
+      type: "object",
+      properties: {
+        eventIds: {
+          type: "array",
+          items: { type: "string" },
+          description: "Exact Google Calendar event IDs to delete",
+        },
+        titlesOrQueries: {
+          type: "array",
+          items: { type: "string" },
+          description: "Event titles or keywords to match and delete from Google Calendar",
+        },
+        deleteAllUpcoming: {
+          type: "boolean",
+          description: "Set true ONLY when the user explicitly asks to clear all upcoming Google Calendar events.",
+        },
+        daysAhead: {
+          type: "number",
+          description: "Number of days ahead to search when matching or clearing events (default 30).",
+        },
+      },
     },
   },
   {
@@ -284,6 +312,10 @@ export const AI_TOOLS: ToolDefinition[] = [
           enum: ["all", "active", "completed", "archived"],
           description: "Optional status filter when deleteAll is true (default 'all')",
         },
+        alsoDeleteFromCalendar: {
+          type: "boolean",
+          description: "Set true to also delete matching Google Calendar events (default false).",
+        },
       },
     },
   },
@@ -447,6 +479,28 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
           recurringTasks: recurringTasks.map(formatTask),
           overdueCount: overdueTasks.length,
           googleCalendar: calendarData,
+        },
+      };
+    }
+
+    case "delete_calendar_events": {
+      const calRes = await deleteCalendarEvents({
+        eventIds: args.eventIds,
+        titlesOrQueries: args.titlesOrQueries,
+        daysAhead: args.daysAhead ? Number(args.daysAhead) : 30,
+        deleteAllUpcoming: Boolean(args.deleteAllUpcoming),
+      });
+      return {
+        result: {
+          success: calRes.ok,
+          deletedCount: calRes.deletedCount,
+          deletedSummaries: calRes.deletedSummaries,
+          error: calRes.error,
+          message: calRes.ok
+            ? calRes.deletedCount > 0
+              ? `Deleted ${calRes.deletedCount} Google Calendar event(s): ${calRes.deletedSummaries.join(", ")}`
+              : "No matching Google Calendar events found to delete."
+            : calRes.error,
         },
       };
     }
@@ -828,6 +882,17 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
         where: { id: { in: idsToDelete } },
       });
 
+      let calendarDeletedCount = 0;
+      if (args.alsoDeleteFromCalendar) {
+        const calRes = await deleteCalendarEvents({
+          titlesOrQueries: deletedTitles,
+          deleteAllUpcoming: deleteAll && deletedTitles.length === 0,
+        });
+        if (calRes.ok) {
+          calendarDeletedCount = calRes.deletedCount;
+        }
+      }
+
       await db.activityLog.create({
         data: {
           taskId: null,
@@ -841,7 +906,10 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
           success: true,
           deletedCount: deleted.count,
           deletedTitles,
-          message: `Deleted ${deleted.count} task(s): ${deletedTitles.join(", ")}`,
+          calendarDeletedCount,
+          message: `Deleted ${deleted.count} task(s): ${deletedTitles.join(", ")}${
+            calendarDeletedCount > 0 ? ` and ${calendarDeletedCount} Google Calendar event(s)` : ""
+          }`,
         },
       };
     }

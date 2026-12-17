@@ -323,3 +323,85 @@ export async function createCalendarEvent(input: {
     },
   };
 }
+
+export async function deleteCalendarEvents(input: {
+  eventIds?: string[];
+  titlesOrQueries?: string[];
+  daysAhead?: number;
+  deleteAllUpcoming?: boolean;
+}): Promise<{ ok: boolean; deletedCount: number; deletedSummaries: string[]; error?: string }> {
+  const token = await getValidAccessToken();
+  if (!token) {
+    return {
+      ok: false,
+      deletedCount: 0,
+      deletedSummaries: [],
+      error: "Google Calendar is not connected.",
+    };
+  }
+
+  const targets: Array<{ id: string; summary: string }> = [];
+  const seen = new Set<string>();
+
+  if (Array.isArray(input.eventIds)) {
+    for (const id of input.eventIds) {
+      const cleanId = String(id).trim();
+      if (cleanId && !seen.has(cleanId)) {
+        seen.add(cleanId);
+        targets.push({ id: cleanId, summary: cleanId });
+      }
+    }
+  }
+
+  const queries = Array.isArray(input.titlesOrQueries)
+    ? input.titlesOrQueries.map((q) => String(q).trim().toLowerCase()).filter(Boolean)
+    : [];
+
+  if (input.deleteAllUpcoming || queries.length > 0) {
+    const now = new Date();
+    const maxDate = new Date(now.getTime() + (input.daysAhead || 30) * 24 * 60 * 60 * 1000);
+    const listed = await listCalendarEvents({
+      timeMin: now.toISOString(),
+      timeMax: maxDate.toISOString(),
+      maxResults: 100,
+    });
+    if (listed.connected) {
+      for (const ev of listed.events) {
+        if (!ev.id || seen.has(ev.id)) continue;
+        const summaryLower = (ev.summary || "").toLowerCase();
+        const matches =
+          input.deleteAllUpcoming || queries.some((q) => summaryLower.includes(q));
+        if (matches) {
+          seen.add(ev.id);
+          targets.push({ id: ev.id, summary: ev.summary || ev.id });
+        }
+      }
+    }
+  }
+
+  if (targets.length === 0) {
+    return { ok: true, deletedCount: 0, deletedSummaries: [] };
+  }
+
+  const deletedSummaries: string[] = [];
+  for (const target of targets) {
+    try {
+      const res = await fetch(
+        `${GOOGLE_CALENDAR_API}/calendars/primary/events/${encodeURIComponent(target.id)}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      if (res.ok || res.status === 204 || res.status === 404 || res.status === 410) {
+        deletedSummaries.push(target.summary);
+      }
+    } catch {}
+  }
+
+  return {
+    ok: true,
+    deletedCount: deletedSummaries.length,
+    deletedSummaries,
+  };
+}
