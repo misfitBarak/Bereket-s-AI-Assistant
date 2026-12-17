@@ -14,6 +14,7 @@ import { TaskAppView } from "@/components/tasks/TaskAppView";
 import { ChatView } from "@/components/chat/ChatView";
 import { SettingsView } from "@/components/settings/SettingsView";
 import { TaskModal } from "@/components/tasks/TaskModal";
+import { ReminderManager } from "@/components/notifications/ReminderManager";
 import { TaskItem, WorkspaceType } from "@/types";
 
 type AppTab = "today" | "upcoming" | "chat" | "settings";
@@ -92,7 +93,7 @@ export default function Home() {
     <div className="relative flex flex-col h-screen w-screen overflow-hidden bg-gradient-to-br from-indigo-100 via-purple-50 to-cyan-100 obsidian-aurora-bg text-slate-900 dark:text-slate-100">
 
       {/* Slim Liquid-Glass Top Navigation Bar */}
-      <header className="relative z-20 h-14 px-4 sm:px-6 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between shrink-0">
+      <header className="relative z-30 h-14 px-4 sm:px-6 liquid-glass-soft border-b border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between shrink-0">
         {/* Minimal Brand */}
         <button
           onClick={() => setActiveTab("today")}
@@ -128,8 +129,9 @@ export default function Home() {
           })}
         </nav>
 
-        {/* Right Utility Icons (Theme + Settings only) */}
+        {/* Right Utility Icons (Reminders + Theme + Settings) */}
         <div className="flex items-center gap-1.5">
+          <ReminderManager />
           <button
             onClick={handleToggleTheme}
             title={theme === "dark" ? "Light Mode" : "Dark Mode"}

@@ -33,6 +33,68 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Configure Android Microphone & Notification Permissions
+        working-directory: mobile
+        run: |
+          python3 - << 'EOF'
+          import os
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+            manifest = f.read()
+
+          perms = [
+            '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+            '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+            '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+          ]
+          insert_block = "\n    ".join(p for p in perms if p not in manifest)
+          if insert_block:
+            manifest = manifest.replace("<application", f"    {insert_block}\n\n    <application", 1)
+            with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+
+          main_act_path = "android/app/src/main/java/com/bereket/gsd/MainActivity.java"
+          if os.path.exists(main_act_path):
+            java_code = """package com.bereket.gsd;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.BridgeActivity;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends BridgeActivity {
+    private static final int PERMISSION_REQUEST_CODE = 1001;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        requestRuntimePermissions();
+    }
+
+    private void requestRuntimePermissions() {
+        List<String> needed = new ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!needed.isEmpty()) {
+            ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), PERMISSION_REQUEST_CODE);
+        }
+    }
+}
+"""
+            with open(main_act_path, "w", encoding="utf-8") as f:
+              f.write(java_code)
+          EOF
+
       - name: Apply custom GSD checkmark launcher icon
         working-directory: mobile
         run: |
