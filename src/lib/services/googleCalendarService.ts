@@ -359,22 +359,29 @@ export async function deleteCalendarEvents(input: {
 
   if (input.deleteAllUpcoming || queries.length > 0) {
     const now = new Date();
-    const maxDate = new Date(now.getTime() + (input.daysAhead || 30) * 24 * 60 * 60 * 1000);
+    const minDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const maxDate = new Date(now.getTime() + (input.daysAhead || 60) * 24 * 60 * 60 * 1000);
     const listed = await listCalendarEvents({
-      timeMin: now.toISOString(),
+      timeMin: minDate.toISOString(),
       timeMax: maxDate.toISOString(),
       maxResults: 100,
     });
-    if (listed.connected) {
-      for (const ev of listed.events) {
-        if (!ev.id || seen.has(ev.id)) continue;
-        const summaryLower = (ev.summary || "").toLowerCase();
-        const matches =
-          input.deleteAllUpcoming || queries.some((q) => summaryLower.includes(q));
-        if (matches) {
-          seen.add(ev.id);
-          targets.push({ id: ev.id, summary: ev.summary || ev.id });
-        }
+    if (!listed.connected || listed.error) {
+      return {
+        ok: false,
+        deletedCount: 0,
+        deletedSummaries: [],
+        error: listed.error || "Google Calendar is not connected.",
+      };
+    }
+    for (const ev of listed.events) {
+      if (!ev.id || seen.has(ev.id)) continue;
+      const summaryLower = (ev.summary || "").toLowerCase();
+      const matches =
+        input.deleteAllUpcoming || queries.some((q) => summaryLower.includes(q));
+      if (matches) {
+        seen.add(ev.id);
+        targets.push({ id: ev.id, summary: ev.summary || ev.id });
       }
     }
   }
@@ -384,6 +391,7 @@ export async function deleteCalendarEvents(input: {
   }
 
   const deletedSummaries: string[] = [];
+  let lastError = "";
   for (const target of targets) {
     try {
       const res = await fetch(
@@ -395,8 +403,22 @@ export async function deleteCalendarEvents(input: {
       );
       if (res.ok || res.status === 204 || res.status === 404 || res.status === 410) {
         deletedSummaries.push(target.summary);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        lastError = errData?.error?.message || `Google Calendar DELETE failed (${res.status})`;
       }
-    } catch {}
+    } catch (err: any) {
+      lastError = err?.message || "Network error deleting Google Calendar event";
+    }
+  }
+
+  if (deletedSummaries.length === 0 && lastError) {
+    return {
+      ok: false,
+      deletedCount: 0,
+      deletedSummaries: [],
+      error: lastError,
+    };
   }
 
   return {

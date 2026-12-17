@@ -865,12 +865,37 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       }
 
       if (targetTasks.length === 0) {
+        let calendarDeletedCount = 0;
+        let calendarDeletedSummaries: string[] = [];
+        if (args.alsoDeleteFromCalendar) {
+          const calRes = await deleteCalendarEvents({
+            titlesOrQueries: queries,
+            deleteAllUpcoming: deleteAll,
+          });
+          if (!calRes.ok) {
+            return {
+              result: {
+                success: false,
+                deletedCount: 0,
+                error: calRes.error,
+                message: calRes.error || "Failed to delete Google Calendar events.",
+              },
+            };
+          }
+          calendarDeletedCount = calRes.deletedCount;
+          calendarDeletedSummaries = calRes.deletedSummaries;
+        }
         return {
           result: {
             success: true,
             deletedCount: 0,
             deletedTitles: [],
-            message: "No matching tasks found to delete.",
+            calendarDeletedCount,
+            calendarDeletedSummaries,
+            message:
+              calendarDeletedCount > 0
+                ? `Deleted ${calendarDeletedCount} Google Calendar event(s): ${calendarDeletedSummaries.join(", ")}`
+                : "No matching tasks found to delete.",
           },
         };
       }
@@ -885,8 +910,8 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       let calendarDeletedCount = 0;
       if (args.alsoDeleteFromCalendar) {
         const calRes = await deleteCalendarEvents({
-          titlesOrQueries: deletedTitles,
-          deleteAllUpcoming: deleteAll && deletedTitles.length === 0,
+          titlesOrQueries: deleteAll ? undefined : deletedTitles,
+          deleteAllUpcoming: deleteAll,
         });
         if (calRes.ok) {
           calendarDeletedCount = calRes.deletedCount;
