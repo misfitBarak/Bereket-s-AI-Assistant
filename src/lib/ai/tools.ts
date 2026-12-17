@@ -93,7 +93,7 @@ export const AI_TOOLS: ToolDefinition[] = [
   },
   {
     name: "create_calendar_event",
-    description: "Add a new event, meeting, time block, or reminder to the user's Google Calendar. ONLY use this when the user explicitly asks to add or schedule something on Google Calendar.",
+    description: "Add a new event to Google Calendar. STRICT: NEVER call this unless the user explicitly says 'add it to the calendar', 'add to calendar', or directly asks to put it on Google Calendar. For everything else (including meetings, shoots, or reminders), ALWAYS use create_task instead.",
     parameters: {
       type: "object",
       properties: {
