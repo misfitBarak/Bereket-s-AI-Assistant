@@ -23,7 +23,7 @@ async function callGeminiTranscribe(
           {
             parts: [
               {
-                text: "Transcribe this voice recording accurately into plain text. Return ONLY the spoken words with natural punctuation and capitalization, and no extra commentary or labels. If no speech is audible, return an empty string.",
+                text: "Transcribe this voice recording accurately into plain text. Return ONLY the spoken words with natural punctuation and capitalization, and no extra commentary or labels. If no speech is audible, return an empty string. Important proper-noun spelling: if you hear anything sounding like 'Abbay TV' (e.g. Albay TV, Abay TV, Abbey TV), write 'Abbay TV'; if you hear anything sounding like 'Judge Yitay' (e.g. Judgii Tay, Judge Yetay, Judge Itay, Judg Tay), write 'Judge Yitay'.",
               },
               {
                 inlineData: {

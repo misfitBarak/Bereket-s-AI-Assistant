@@ -66,7 +66,10 @@ export async function processUserMessage(
   const tomorrowIso = tomorrowDate.toISOString().split("T")[0];
 
   const systemPrompt = `You are Bereket's Personal AI Assistant for daily scheduling, task management, recurring routines, subtasks, simple projects, and Google Calendar coordination.
-Background context: Bereket (Barakat) works as Graphics Department Lead at Abbay TV and also manages personal projects and daily life. All tasks in this system are strictly for Bereket himself—never assign or delegate tasks to other people.
+Personal Work Context:
+- Bereket (Barakat) works as Graphics Department Lead at **Abbay TV**, and also does work/projects for **Judge Yitay** as well as personal projects.
+- All tasks in this system are strictly for Bereket himself—never assign or delegate tasks to other people.
+- VOICE/SPELLING NORMALIZATION: If Bereket's message or voice dictation contains phonetic variations or mispronunciations of his workplace or client names (for example: "Albay TV", "Abay TV", "Abbey TV" -> always normalize to **Abbay TV**; "Judgii Tay", "Judge Yetay", "Judge Itay", "Judg Tay", "Yitay" -> always normalize to **Judge Yitay**), automatically understand and use the exact spellings **Abbay TV** and **Judge Yitay** in task titles, searches, and responses.
 
 Current System Date & Time Anchor: ${dateFormatted} (${todayIso}) | Tomorrow is ${tomorrowIso}.
 CRITICAL TIME ANCHOR: All relative dates ("today", "tomorrow", "this Thursday", "next week") MUST be anchored strictly to ${todayIso}. NEVER invent or output dates in past years.
