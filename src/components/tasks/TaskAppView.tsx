@@ -426,7 +426,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
             {task.title}
           </div>
 
-          {(dateLabel || doneLabel || subtasks.length > 0 || task.recurringSchedule || task.assignedTo || task.priority === "urgent" || task.priority === "high") && (
+          {(dateLabel || doneLabel || subtasks.length > 0 || task.recurringSchedule || task.priority === "urgent" || task.priority === "high") && (
             <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[11px]">
               {subtasks.length > 0 && (
                 <span className="inline-flex items-center gap-1 text-indigo-500 dark:text-indigo-300 font-medium">
@@ -460,13 +460,6 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
                 <span className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400">
                   <Repeat className="w-3 h-3" />
                   {task.recurringSchedule}
-                </span>
-              )}
-
-              {task.assignedTo && (
-                <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400">
-                  <User className="w-3 h-3" />
-                  {task.assignedTo}
                 </span>
               )}
 
@@ -532,15 +525,11 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
       );
     }
     if (upcomingFilter === "recurring") base = base.filter((t) => Boolean(t.recurringSchedule));
-    if (selectedMember) {
-      base = base.filter((t) => t.assignedTo?.toLowerCase() === selectedMember.toLowerCase());
-    }
     if (q) {
       base = base.filter(
         (t) =>
           t.title.toLowerCase().includes(q) ||
           (t.description && t.description.toLowerCase().includes(q)) ||
-          (t.assignedTo && t.assignedTo.toLowerCase().includes(q)) ||
           (t.tags && t.tags.toLowerCase().includes(q))
       );
     }

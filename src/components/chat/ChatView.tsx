@@ -178,7 +178,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
     "What do I have today and tomorrow?",
     "Show me my Google Calendar events.",
     "Add a recurring daily task to review priorities.",
-    "What tasks did I assign to my team?",
+    "Create one task with 3 subtasks for tomorrow.",
     "Show me everything overdue.",
     "Schedule a Google Calendar event tomorrow at 10 AM.",
   ];
@@ -346,7 +346,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Tasks, schedule, Google Calendar & team memory
+              Tasks, subtasks, schedule & Google Calendar
             </p>
           </div>
         </div>
@@ -416,7 +416,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
               Hi Bereket — how can I help?
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-              Ask me to plan today or tomorrow, add recurring tasks, check who is handling delegated work, or add events to your Google Calendar.
+              Ask me to plan today or tomorrow, add recurring tasks, manage subtasks inside a task, or add events to your Google Calendar.
             </p>
           </div>
         )}

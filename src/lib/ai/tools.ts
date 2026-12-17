@@ -163,7 +163,7 @@ export const AI_TOOLS: ToolDefinition[] = [
   },
   {
     name: "search_tasks",
-    description: "Search across active, completed, and archived tasks by keyword, status, or assignee to find past tasks or verify what got done.",
+    description: "Search across active, completed, and archived tasks by keyword or status to find past tasks or verify what got done.",
     parameters: {
       type: "object",
       properties: {
@@ -173,7 +173,6 @@ export const AI_TOOLS: ToolDefinition[] = [
           enum: ["all", "active", "completed", "archived"],
           description: "Filter by status group (default 'all').",
         },
-        assignedTo: { type: "string", description: "Optional team member name" },
       },
     },
   },
@@ -189,35 +188,8 @@ export const AI_TOOLS: ToolDefinition[] = [
     },
   },
   {
-    name: "get_department_workload",
-    description: "Inspect the Graphics Department team (Dani, Sura, Simon, Kiru, Bereket), active tasks, and identify who is overloaded or has free capacity.",
-    parameters: {
-      type: "object",
-      properties: {
-        includeNotes: {
-          type: "boolean",
-          description: "Optional: whether to include detailed notes on artist assignments.",
-        },
-      },
-    },
-  },
-  {
-    name: "balance_workload",
-    description: "Analyze the current department load and urgent deliverables, and generate a balanced task distribution recommendation across team members.",
-    parameters: {
-      type: "object",
-      properties: {
-        urgentTaskTitles: {
-          type: "array",
-          items: { type: "string" },
-          description: "Optional list of urgent task titles or deliverables to distribute.",
-        },
-      },
-    },
-  },
-  {
     name: "create_task",
-    description: "Create a new task in the database for Abbay TV or personal projects.",
+    description: "Create a new personal task in the database.",
     parameters: {
       type: "object",
       properties: {
@@ -227,7 +199,6 @@ export const AI_TOOLS: ToolDefinition[] = [
           enum: ["abbay_tv", "personal_projects"],
           description: "Target workspace",
         },
-        assignedTo: { type: "string", description: "Team member name (Dani, Sura, Simon, Kiru, or Bereket)" },
         dueDate: { type: "string", description: "Due date in YYYY-MM-DD format" },
         priority: {
           type: "string",
@@ -265,7 +236,6 @@ export const AI_TOOLS: ToolDefinition[] = [
           type: "string",
           enum: ["backlog", "todo", "in_progress", "in_review", "blocked", "completed"],
         },
-        assignedTo: { type: "string", description: "New assignee" },
         priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
         dueDate: { type: "string", description: "New due date in YYYY-MM-DD" },
         recurringSchedule: { type: "string", description: "Updated recurring schedule or empty string to clear" },
@@ -701,7 +671,7 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
           normalizedSubtasks.length > 0
             ? JSON.stringify(normalizedSubtasks)
             : args.description || null,
-        assignedTo: args.assignedTo || null,
+        assignedTo: undefined,
         dueDate: args.dueDate,
         priority: args.priority || "medium",
         deliverableType: args.deliverableType || null,
@@ -734,7 +704,6 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
           task: {
             id: task.id,
             title: task.title,
-            assignedTo: task.assignedTo,
             dueDate: task.dueDate?.toISOString().split("T")[0],
             priority: task.priority,
             workspace: task.workspace,
@@ -761,7 +730,6 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
         data.status = args.status;
         if (args.status === "completed") data.completedAt = new Date();
       }
-      if (args.assignedTo !== undefined) data.assignedTo = args.assignedTo || null;
       if (args.priority) data.priority = args.priority;
       if (args.recurringSchedule !== undefined) {
         data.recurringSchedule = args.recurringSchedule ? String(args.recurringSchedule).trim() : null;
