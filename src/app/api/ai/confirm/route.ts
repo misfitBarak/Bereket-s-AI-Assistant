@@ -26,7 +26,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Execute approved consequential action
-    const { actionType, taskId, projectId } = payload;
+    const actionType = payload.actionType || body.actionType;
+    const { taskId, projectId } = payload;
     let resultMessage = "";
 
     if (actionType === "delete_task" && taskId) {

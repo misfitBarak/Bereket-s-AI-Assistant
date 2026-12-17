@@ -215,18 +215,24 @@ export const AI_TOOLS: ToolDefinition[] = [
           type: "string",
           description: "Optional recurring schedule pattern (e.g. 'Daily', 'Every Monday', 'Weekly', 'Monthly')",
         },
-        description: { type: "string", description: "Detailed description of requirements" },
+        subtasks: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional list of subtask titles inside this single task (e.g. ['Sync files', 'Rough cut']). Use this whenever the user asks for subtasks in one task instead of creating separate tasks.",
+        },
+        description: { type: "string", description: "Detailed description of requirements (ignored if subtasks are provided)" },
       },
       required: ["title"],
     },
   },
   {
     name: "update_task",
-    description: "Update an existing task's status, assignee, priority, or due date.",
+    description: "Update an existing task's title, status, priority, due date, recurring schedule, or subtasks.",
     parameters: {
       type: "object",
       properties: {
         taskTitleOrId: { type: "string", description: "Task ID or approximate title" },
+        title: { type: "string", description: "Optional new task title" },
         status: {
           type: "string",
           enum: ["backlog", "todo", "in_progress", "in_review", "blocked", "completed"],
@@ -234,13 +240,56 @@ export const AI_TOOLS: ToolDefinition[] = [
         assignedTo: { type: "string", description: "New assignee" },
         priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
         dueDate: { type: "string", description: "New due date in YYYY-MM-DD" },
+        recurringSchedule: { type: "string", description: "Updated recurring schedule or empty string to clear" },
+        subtasks: {
+          type: "array",
+          items: { type: "string" },
+          description: "Subtask titles to set or append on this task",
+        },
+        appendSubtasks: {
+          type: "boolean",
+          description: "If true, append subtasks to existing ones instead of replacing them (default false)",
+        },
       },
       required: ["taskTitleOrId"],
     },
   },
   {
+    name: "delete_tasks",
+    description: "Delete one or more tasks directly from the database. Supports deleting specific tasks by ID/title or clearing all/matching tasks in one call when requested by the user.",
+    parameters: {
+      type: "object",
+      properties: {
+        taskIds: {
+          type: "array",
+          items: { type: "string" },
+          description: "Exact task IDs to delete",
+        },
+        titlesOrQueries: {
+          type: "array",
+          items: { type: "string" },
+          description: "Task titles or keywords to match and delete",
+        },
+        deleteAll: {
+          type: "boolean",
+          description: "Set true ONLY when the user explicitly commands deleting all tasks or clearing the entire task list.",
+        },
+        workspace: {
+          type: "string",
+          enum: ["all", "abbay_tv", "personal_projects"],
+          description: "Optional workspace filter when deleteAll is true (default 'all')",
+        },
+        status: {
+          type: "string",
+          enum: ["all", "active", "completed", "archived"],
+          description: "Optional status filter when deleteAll is true (default 'all')",
+        },
+      },
+    },
+  },
+  {
     name: "request_task_deletion",
-    description: "Propose deleting a task. Since deletion is a consequential action, this tool prepares a confirmation prompt for user approval before anything is deleted.",
+    description: "Legacy single-task deletion confirmation prompt. Prefer `delete_tasks` when the user explicitly asks to delete tasks.",
     parameters: {
       type: "object",
       properties: {
@@ -577,10 +626,27 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
     }
 
     case "create_task": {
+      const normalizedSubtasks = Array.isArray(args.subtasks)
+        ? args.subtasks
+            .map((s: any, idx: number) => {
+              const title = typeof s === "string" ? s.trim() : String(s?.title || "").trim();
+              if (!title) return null;
+              return {
+                id: `sub_${Date.now()}_${idx}`,
+                title,
+                done: Boolean(typeof s === "object" && s?.done),
+              };
+            })
+            .filter(Boolean)
+        : [];
+
       const { task, duplicateWarning, dateWarning, clarificationRequired } = await createTaskSafe({
         title: args.title,
         workspace: args.workspace || "personal_projects",
-        description: args.description || null,
+        description:
+          normalizedSubtasks.length > 0
+            ? JSON.stringify(normalizedSubtasks)
+            : args.description || null,
         assignedTo: args.assignedTo || null,
         dueDate: args.dueDate,
         priority: args.priority || "medium",
@@ -591,6 +657,9 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       });
 
       let message = `Created task "${task.title}" in workspace ${task.workspace}`;
+      if (normalizedSubtasks.length > 0) {
+        message += ` with ${normalizedSubtasks.length} subtask(s)`;
+      }
       if (duplicateWarning) {
         message += `\n${duplicateWarning}`;
       }
@@ -633,11 +702,40 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       }
 
       const data: any = {};
-      if (args.status) data.status = args.status;
-      if (args.assignedTo) data.assignedTo = args.assignedTo;
+      if (args.title) data.title = String(args.title).trim();
+      if (args.status) {
+        data.status = args.status;
+        if (args.status === "completed") data.completedAt = new Date();
+      }
+      if (args.assignedTo !== undefined) data.assignedTo = args.assignedTo || null;
       if (args.priority) data.priority = args.priority;
+      if (args.recurringSchedule !== undefined) {
+        data.recurringSchedule = args.recurringSchedule ? String(args.recurringSchedule).trim() : null;
+      }
       if (args.dueDate) {
         data.dueDate = resolveDateDetailed(args.dueDate, { anchorDate: now, allowHistorical: true }).date;
+      }
+      if (Array.isArray(args.subtasks)) {
+        let existingSubtasks: Array<{ id: string; title: string; done: boolean }> = [];
+        if (args.appendSubtasks && task.description) {
+          try {
+            const parsed = JSON.parse(task.description);
+            if (Array.isArray(parsed)) existingSubtasks = parsed;
+          } catch {}
+        }
+        const incoming = args.subtasks
+          .map((s: any, idx: number) => {
+            const title = typeof s === "string" ? s.trim() : String(s?.title || "").trim();
+            if (!title) return null;
+            return {
+              id: `sub_${Date.now()}_${idx}`,
+              title,
+              done: Boolean(typeof s === "object" && s?.done),
+            };
+          })
+          .filter(Boolean) as Array<{ id: string; title: string; done: boolean }>;
+        const merged = [...existingSubtasks, ...incoming];
+        data.description = merged.length > 0 ? JSON.stringify(merged) : null;
       }
 
       const updated = await db.task.update({
@@ -662,6 +760,92 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
       };
     }
 
+    case "delete_tasks": {
+      const taskIds: string[] = Array.isArray(args.taskIds)
+        ? args.taskIds.map((id: any) => String(id).trim()).filter(Boolean)
+        : [];
+      const queries: string[] = Array.isArray(args.titlesOrQueries)
+        ? args.titlesOrQueries.map((q: any) => String(q).trim()).filter(Boolean)
+        : [];
+      const deleteAll = Boolean(args.deleteAll);
+
+      if (!deleteAll && taskIds.length === 0 && queries.length === 0) {
+        return {
+          result: {
+            success: false,
+            error: "Provide taskIds, titlesOrQueries, or set deleteAll: true to delete tasks.",
+          },
+        };
+      }
+
+      let targetTasks: Array<{ id: string; title: string }> = [];
+
+      if (deleteAll) {
+        const where: any = {};
+        if (args.workspace && args.workspace !== "all") {
+          where.workspace = args.workspace;
+        }
+        if (args.status === "active") {
+          where.status = { notIn: ["completed", "archived"] };
+        } else if (args.status === "completed") {
+          where.status = "completed";
+        } else if (args.status === "archived") {
+          where.status = "archived";
+        }
+        targetTasks = await db.task.findMany({
+          where,
+          select: { id: true, title: true },
+        });
+      } else {
+        const orConditions: any[] = [];
+        if (taskIds.length > 0) {
+          orConditions.push({ id: { in: taskIds } });
+        }
+        for (const q of queries) {
+          orConditions.push({ title: { contains: q, mode: "insensitive" } });
+        }
+        targetTasks = await db.task.findMany({
+          where: { OR: orConditions },
+          select: { id: true, title: true },
+        });
+      }
+
+      if (targetTasks.length === 0) {
+        return {
+          result: {
+            success: true,
+            deletedCount: 0,
+            deletedTitles: [],
+            message: "No matching tasks found to delete.",
+          },
+        };
+      }
+
+      const idsToDelete = targetTasks.map((t) => t.id);
+      const deletedTitles = targetTasks.map((t) => t.title);
+
+      const deleted = await db.task.deleteMany({
+        where: { id: { in: idsToDelete } },
+      });
+
+      await db.activityLog.create({
+        data: {
+          taskId: null,
+          action: "deleted",
+          details: `AI deleted ${deleted.count} task(s): ${deletedTitles.slice(0, 10).join(", ")}`,
+        },
+      });
+
+      return {
+        result: {
+          success: true,
+          deletedCount: deleted.count,
+          deletedTitles,
+          message: `Deleted ${deleted.count} task(s): ${deletedTitles.join(", ")}`,
+        },
+      };
+    }
+
     case "request_task_deletion": {
       const search = args.taskTitleOrId;
       const task = await db.task.findFirst({
@@ -680,7 +864,7 @@ export async function executeTool(name: string, args: any): Promise<{ result: an
         actionType: "delete_task",
         title: `Confirm Deletion: "${task.title}"`,
         description: `Are you sure you want to delete this task? This action cannot be undone. Reason: ${args.reason || "User requested deletion"}`,
-        payload: { taskId: task.id, taskTitle: task.title },
+        payload: { actionType: "delete_task", taskId: task.id, taskTitle: task.title },
         status: "pending",
       };
 
