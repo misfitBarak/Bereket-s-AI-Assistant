@@ -543,15 +543,24 @@ export const ChatView: React.FC<ChatViewProps> = ({ onRefreshData, onOpenSetting
       {/* Input Form Bar */}
       <div className="p-4 md:p-5 liquid-glass-soft border-t border-slate-200/70 dark:border-white/[0.06] shrink-0">
         {speechError && (
-          <div className="max-w-4xl mx-auto mb-2 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
+          <div className="max-w-4xl mx-auto mb-2 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between gap-2">
             <span>{speechError}</span>
-            <button
-              type="button"
-              onClick={() => setSpeechError(null)}
-              className="text-rose-200 hover:text-white ml-2 font-semibold"
-            >
-              Dismiss
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleRecording}
+                className="px-2 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-white font-semibold transition"
+              >
+                Allow Mic
+              </button>
+              <button
+                type="button"
+                onClick={() => setSpeechError(null)}
+                className="text-rose-200 hover:text-white font-semibold"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
         <form
