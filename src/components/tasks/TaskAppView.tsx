@@ -64,6 +64,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
   const [quickCustomRepeat, setQuickCustomRepeat] = useState<string>("");
   const [quickSubmitting, setQuickSubmitting] = useState(false);
   const quickDateInputRef = useRef<HTMLInputElement>(null);
+  const quickTitleInputRef = useRef<HTMLInputElement>(null);
 
   // Helper to format local YYYY-MM-DD without UTC timezone drift
   const toLocalYMD = (d: Date) => {
@@ -136,6 +137,57 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
   useEffect(() => {
     setQuickWhen(mode === "upcoming" ? "tomorrow" : "today");
   }, [mode]);
+
+  // Focus quick-add input when opened from Android widget "+ Add"
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const focusIfRequested = () => {
+      setTimeout(() => {
+        quickTitleInputRef.current?.focus();
+      }, 150);
+    };
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("add") === "1") {
+      focusIfRequested();
+    }
+    window.addEventListener("gsd:focus-add", focusIfRequested);
+    return () => window.removeEventListener("gsd:focus-add", focusIfRequested);
+  }, []);
+
+  // Sync Today's tasks to Android Home Screen Widget when running inside APK
+  useEffect(() => {
+    if (loading || typeof window === "undefined") return;
+    const bridge = (window as any).GsdWidgetBridge;
+    if (!bridge || typeof bridge.updateTodayTasks !== "function") return;
+    try {
+      const nowLocal = new Date();
+      const ymd = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(
+        nowLocal.getDate()
+      ).padStart(2, "0")}`;
+      const todayAll = tasks.filter(
+        (t) =>
+          t.status !== "archived" &&
+          t.dueDate &&
+          toLocalYMD(new Date(t.dueDate)) === ymd
+      );
+      const activeFirst = [
+        ...todayAll.filter((t) => t.status !== "completed"),
+        ...todayAll.filter((t) => t.status === "completed"),
+      ];
+      const doneCount = todayAll.filter((t) => t.status === "completed").length;
+      bridge.updateTodayTasks(
+        JSON.stringify({
+          date: ymd,
+          total: todayAll.length,
+          completed: doneCount,
+          tasks: activeFirst.slice(0, 5).map((t) => ({
+            title: t.title,
+            done: t.status === "completed",
+          })),
+        })
+      );
+    } catch {}
+  }, [tasks, loading]);
 
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
@@ -663,6 +715,7 @@ export const TaskAppView: React.FC<TaskAppViewProps> = ({
           <div className="flex items-center gap-2.5">
             <Plus className="w-5 h-5 text-blue-500 shrink-0" />
             <input
+              ref={quickTitleInputRef}
               type="text"
               value={quickTitle}
               onChange={(e) => setQuickTitle(e.target.value)}
